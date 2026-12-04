@@ -55,6 +55,9 @@ func build(tabs: TabContainer, stats_window: Window) -> Dictionary:
 	character_list.item_selected.connect(
 		func(index: int) -> void: character_selected.emit(index)
 	)
+	character_list.item_activated.connect(
+		func(_index: int) -> void: character_use_requested.emit()
+	)
 	content.add_child(character_list)
 
 	var effect_panel := VBoxContainer.new()

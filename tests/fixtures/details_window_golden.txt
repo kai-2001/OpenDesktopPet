@@ -605,6 +605,9 @@
 ## confirm the update
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/6:Label = visible=true text=已更新「Golden Codex」vcodex-v1；角色進度保持不變。 color=238b9dff
   window/2:ConfirmationDialog = name=CharacterUpdateDialog visible=false text=已安裝「Golden Codex」vcodex-v1。\n準備匯入同一角色ID的vcodex-v1。\n\n更新會替換角色圖片與設定，但保留遊戲進度。
+## double-click the active Codex Pet to reload it
+  bubble hidden
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/6:Label = visible=true text=已重新載入「Golden Codex」。 color=238b9dff
 ## ask to delete the active Codex Pet
   window/3:ConfirmationDialog = name=CharacterDeleteDialog visible=true text=確定要刪除「Golden Codex」嗎？\n\n角色包會被移除，但遊戲進度會保留。
 ## delete the active Codex Pet

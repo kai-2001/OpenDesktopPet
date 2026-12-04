@@ -133,6 +133,8 @@ func _run() -> void:
 	await _confirm("CharacterUpdateDialog")
 	await _settle()
 	await _step("confirm the update")
+	await _activate_character("golden-codex")
+	await _step("double-click the active Codex Pet to reload it")
 
 	await _select_character("golden-codex")
 	await _press(_find("CharacterDeleteButton"))
@@ -204,6 +206,13 @@ func _select_character(character_id: String) -> void:
 			await _settle()
 			return
 	_fail("character %s is not listed" % character_id)
+
+
+func _activate_character(character_id: String) -> void:
+	await _select_character(character_id)
+	var list := _find("CharacterList") as ItemList
+	list.item_activated.emit(list.get_selected_items()[0])
+	await _settle()
 
 
 func _click_mask_header() -> void:
