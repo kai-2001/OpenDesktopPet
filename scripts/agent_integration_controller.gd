@@ -649,12 +649,10 @@ func _poll_codex_setup() -> void:
 			codex_unavailable.emit(
 				target_name, String(unavailable_status.get("message", ""))
 			)
-			state_changed.emit()
 		"configuration_failed":
 			_clear_pending_codex_enable()
 			_persist_agent_state()
 			configuration_failed.emit(target_name)
-			state_changed.emit()
 		"status":
 			_finish_codex_status_check(
 				mode, target, target_name, result.get("status", {})
@@ -663,7 +661,7 @@ func _poll_codex_setup() -> void:
 			_clear_pending_codex_enable()
 			_persist_agent_state()
 			configuration_failed.emit(target_name)
-			state_changed.emit()
+	state_changed.emit()
 
 
 func _start_codex_upgrade_trust_check() -> void:

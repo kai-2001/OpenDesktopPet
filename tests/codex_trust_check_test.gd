@@ -89,6 +89,19 @@ func _run() -> void:
 	)
 	controller.shutdown()
 
+	controller = await _enable_codex(0, 0, true)
+	var busy_when_state_changed: Array[bool] = []
+	controller.state_changed.connect(
+		func() -> void: busy_when_state_changed.append(controller.is_codex_setup_busy())
+	)
+	controller._start_codex_upgrade_trust_check()
+	await _wait_for_setup(controller)
+	_assert_true(
+		not busy_when_state_changed.is_empty() and not busy_when_state_changed.back(),
+		"a trusted upgrade check tells the Agent tab that checking has finished"
+	)
+	controller.shutdown()
+
 	_restore_ui_settings()
 	if _failed:
 		return
