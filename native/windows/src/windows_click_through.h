@@ -22,6 +22,6 @@ private:
 	String last_error;
 };
 
-} // namespace godot
+}
 
 #endif

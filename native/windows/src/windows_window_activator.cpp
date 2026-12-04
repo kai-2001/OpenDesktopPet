@@ -118,7 +118,7 @@ bool activate_window(HWND p_window) {
 	return GetForegroundWindow() == p_window;
 }
 
-} // namespace
+}
 
 void WindowsWindowActivator::_bind_methods() {
 	ClassDB::bind_method(
@@ -181,4 +181,4 @@ String WindowsWindowActivator::get_last_error() const {
 	return last_error;
 }
 
-} // namespace godot
+}

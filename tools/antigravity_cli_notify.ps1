@@ -1,9 +1,5 @@
 $ErrorActionPreference = 'SilentlyContinue'
 
-# OpenDesktopPet runtime schema v1
-# Antigravity CLI Stop hook bridge for OpenDesktopPet.
-# Antigravity sends hook JSON on stdin. The bridge emits a small UDP status
-# payload and returns a harmless decision so it never changes the agent flow.
 $notifyHost = '127.0.0.1'
 $integrationHome = Join-Path $env:USERPROFILE '.open-desktop-pet'
 $runtimeHelperPath = Join-Path $integrationHome 'open_desktop_pet_runtime.ps1'
@@ -18,7 +14,6 @@ function Write-NotifyLog([string]$message) {
             '[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'), $message
         )
     } catch {
-        # Diagnostics must never affect Antigravity CLI.
     }
 }
 

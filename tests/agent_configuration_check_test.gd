@@ -6,6 +6,7 @@ var _test_root := ""
 var _previous_user_profile := ""
 var _previous_codex_home := ""
 var _previous_pi_agent_dir := ""
+var _failed := false
 
 
 func _init() -> void:
@@ -38,49 +39,46 @@ func _run() -> void:
 
 	_make_directory(codex_home)
 	_make_directory(integration_home)
-	_write(integration_home.path_join("open_desktop_pet_runtime.ps1"), "# OpenDesktopPet runtime schema v1")
+	_write(integration_home.path_join("open_desktop_pet_runtime.ps1"), _shipped("open_desktop_pet_runtime.ps1"))
 	_write(codex_home.path_join("open_desktop_pet_codex_installed.txt"), "1")
-	_assert_true(
-		ControllerScript.bridge_revision("# OpenDesktopPet bridge revision: 12") == 12,
-		"Bridge revision is parsed"
-	)
-	_assert_true(
-		ControllerScript.bridge_revision("# OpenDesktopPet runtime schema v1") == 0,
-		"A bridge without a revision counts as revision 0"
-	)
-	var shipped_codex_revision := ControllerScript.bridge_revision(
-		_read(ProjectSettings.globalize_path("res://tools/codex_stop_notify.ps1"))
-	)
-	_assert_true(shipped_codex_revision > 0, "The shipped Codex bridge carries a revision")
-	_write(integration_home.path_join("codex_stop_notify.ps1"), "# OpenDesktopPet runtime schema v1")
+	_write(integration_home.path_join("codex_stop_notify.ps1"), "an older bridge")
 	_write(
 		codex_home.path_join("hooks.json"),
 		"{\"hooks\":{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"commandWindows\":\"powershell.exe -File codex_stop_notify.ps1\"}]}]}}"
 	)
 	_assert_true(
 		not controller.is_codex_configured(),
-		"An outdated Codex bridge must be reinstalled"
+		"A Codex bridge that differs from the shipped one must be reinstalled"
 	)
 	_write(
-		integration_home.path_join("codex_stop_notify.ps1"),
-		"# OpenDesktopPet runtime schema v1\n# OpenDesktopPet bridge revision: %d" % (
-			shipped_codex_revision + 1
-		)
+		integration_home.path_join("installed_bridge_versions.json"),
+		"{\"codex_stop_notify.ps1\": \"999.0.0\"}"
 	)
 	_assert_true(
 		controller.is_codex_configured(),
-		"A newer Codex bridge must not be downgraded"
+		"A bridge installed by a newer pet must not be downgraded"
 	)
-	_write(
-		integration_home.path_join("codex_stop_notify.ps1"),
-		"# OpenDesktopPet runtime schema v1\n# OpenDesktopPet bridge revision: %d" % shipped_codex_revision
-	)
+	_write(integration_home.path_join("installed_bridge_versions.json"), "{}")
+	_write(integration_home.path_join("codex_stop_notify.ps1"), _shipped("codex_stop_notify.ps1"))
 	_assert_true(controller.is_codex_configured(), "Codex valid files are detected")
+	controller._record_bridge_copies_installed_by_this_version()
+	var recorded: Variant = JSON.parse_string(
+		_read(integration_home.path_join("installed_bridge_versions.json"))
+	)
+	_assert_true(
+		recorded is Dictionary
+			and String(recorded.get("codex_stop_notify.ps1", "")) == ProjectSettings.get_setting("application/config/version")
+			and not recorded.has("claude_code_notify.ps1"),
+		"Installing records this version only for copies that match the shipped bridges"
+	)
+	_write(integration_home.path_join("open_desktop_pet_runtime.ps1"), "an older runtime helper")
+	_assert_true(not controller.is_codex_configured(), "An outdated runtime helper is reinstalled")
+	_write(integration_home.path_join("open_desktop_pet_runtime.ps1"), _shipped("open_desktop_pet_runtime.ps1"))
 	_write(codex_home.path_join("hooks.json"), "{\"hooks\":{\"Stop\":[]}}")
 	_assert_true(not controller.is_codex_configured(), "Codex Stop hook drift is detected")
 
 	_write(integration_home.path_join("open_desktop_pet_copilot_installed.txt"), "1")
-	_write(integration_home.path_join("vscode_copilot_notify.ps1"), "# OpenDesktopPet runtime schema v1")
+	_write(integration_home.path_join("vscode_copilot_notify.ps1"), _shipped("vscode_agent_notify.ps1"))
 	_make_directory(_test_root.path_join(".copilot/hooks"))
 	_write(
 		_test_root.path_join(".copilot/hooks/open-desktop-pet.json"),
@@ -91,7 +89,7 @@ func _run() -> void:
 	_assert_true(not controller.is_copilot_configured(), "Copilot hook drift is detected")
 
 	_write(integration_home.path_join("open_desktop_pet_opencode_installed.txt"), "1")
-	_write(integration_home.path_join("opencode_notify.ps1"), "# OpenDesktopPet runtime schema v1")
+	_write(integration_home.path_join("opencode_notify.ps1"), _shipped("opencode_notify.ps1"))
 	_make_directory(_test_root.path_join(".config/opencode/plugins"))
 	_write(
 		_test_root.path_join(".config/opencode/plugins/open-desktop-pet.js"),
@@ -104,7 +102,7 @@ func _run() -> void:
 	_assert_true(not controller.is_opencode_configured(), "OpenCode plugin drift is detected")
 
 	_write(integration_home.path_join("open_desktop_pet_claude_code_installed.txt"), "OpenDesktopPet Claude Code notification hook")
-	_write(integration_home.path_join("claude_code_notify.ps1"), "# OpenDesktopPet runtime schema v1")
+	_write(integration_home.path_join("claude_code_notify.ps1"), "an older bridge")
 	_make_directory(claude_home)
 	_write(
 		claude_home.path_join("settings.json"),
@@ -114,16 +112,13 @@ func _run() -> void:
 		not controller.is_claude_code_configured(),
 		"An outdated Claude Code bridge must be reinstalled"
 	)
-	_write(
-		integration_home.path_join("claude_code_notify.ps1"),
-		_read(ProjectSettings.globalize_path("res://tools/claude_code_notify.ps1"))
-	)
+	_write(integration_home.path_join("claude_code_notify.ps1"), _shipped("claude_code_notify.ps1"))
 	_assert_true(controller.is_claude_code_configured(), "Claude Code hook is detected")
 	_write(claude_home.path_join("settings.json"), "{\"hooks\":{}}")
 	_assert_true(not controller.is_claude_code_configured(), "Claude Code hook drift is detected")
 
 	_write(integration_home.path_join("open_desktop_pet_gemini_cli_installed.txt"), "OpenDesktopPet Gemini CLI notification hooks")
-	_write(integration_home.path_join("gemini_cli_notify.ps1"), "# OpenDesktopPet runtime schema v1")
+	_write(integration_home.path_join("gemini_cli_notify.ps1"), _shipped("gemini_cli_notify.ps1"))
 	_make_directory(gemini_home)
 	_write(
 		gemini_home.path_join("settings.json"),
@@ -134,7 +129,7 @@ func _run() -> void:
 	_assert_true(not controller.is_gemini_cli_configured(), "Gemini CLI hook drift is detected")
 
 	_write(integration_home.path_join("open_desktop_pet_antigravity_cli_installed.txt"), "OpenDesktopPet Antigravity CLI notification hook")
-	_write(integration_home.path_join("antigravity_cli_notify.ps1"), "# OpenDesktopPet runtime schema v1")
+	_write(integration_home.path_join("antigravity_cli_notify.ps1"), _shipped("antigravity_cli_notify.ps1"))
 	_make_directory(gemini_home.path_join("config"))
 	_write(
 		gemini_home.path_join("config/hooks.json"),
@@ -166,19 +161,20 @@ func _run() -> void:
 
 	_write(integration_home.path_join("open_desktop_pet_pi_installed.txt"), "OpenDesktopPet Pi notification extension")
 	_make_directory(pi_extension_path.get_base_dir())
-	_write(
-		pi_extension_path,
-		"/* OpenDesktopPet Pi notification extension */\n"
-			+ "pi.on(\"agent_settled\", async () => {})\n"
-			+ "const target = \"pi_codex_terminal\""
-	)
+	_write(pi_extension_path, _shipped("pi_agent_notify.ts"))
 	_assert_true(controller.is_pi_configured(), "Pi extension is detected")
 	_write(pi_extension_path, "// replaced")
 	_assert_true(not controller.is_pi_configured(), "Pi extension drift is detected")
 
+	if _failed:
+		return
 	_cleanup()
 	print("AGENT_CONFIGURATION_CHECK_TEST_OK")
 	quit(0)
+
+
+func _shipped(tool_file_name: String) -> String:
+	return _read(ProjectSettings.globalize_path("res://tools".path_join(tool_file_name)))
 
 
 func _make_directory(path: String) -> void:
@@ -210,6 +206,9 @@ func _assert_true(value: bool, message: String) -> void:
 
 
 func _fail(message: String) -> void:
+	if _failed:
+		return
+	_failed = true
 	printerr("AGENT_CONFIGURATION_CHECK_TEST_FAILED: " + message)
 	_cleanup()
 	quit(1)

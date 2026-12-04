@@ -106,7 +106,6 @@ function New-GeminiHookEntry([string]$command, [string]$matcher = '') {
 
 if ($Uninstall) {
     if (Test-Path -LiteralPath $settingsPath) {
-        # Read the file directly: an unreadable file is left exactly as it is.
         $settings = $null
         try {
             $settings = Get-Content -LiteralPath $settingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -117,8 +116,6 @@ if ($Uninstall) {
             $null -ne $settings.hooks) {
             $before = $settings | ConvertTo-Json -Depth 20 -Compress
             Remove-OpenDesktopPetHooks $settings
-            # Only a file this integration changed is written back. The emptied
-            # "hooks" object, and a file left with nothing at all, are removed.
             if (($settings | ConvertTo-Json -Depth 20 -Compress) -ne $before) {
                 if (@($settings.hooks.PSObject.Properties).Count -eq 0) {
                     $settings.PSObject.Properties.Remove('hooks')

@@ -67,7 +67,6 @@ if ($Uninstall) {
 			$hookConfig = Get-Content -LiteralPath $hookConfigPath -Raw -Encoding UTF8 |
 				ConvertFrom-Json
 			Remove-OpenDesktopPetStopHook $hookConfig
-			# The file is this integration's own; drop it once no hook is left.
 			if ($null -eq $hookConfig.hooks -or
 				@($hookConfig.hooks.PSObject.Properties).Count -eq 0) {
 				Remove-Item -LiteralPath $hookConfigPath -Force

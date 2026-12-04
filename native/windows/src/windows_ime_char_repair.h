@@ -7,7 +7,7 @@
 namespace godot {
 
 // Godot 4.6 drops the characters ! " # $ % & ' ( - . when an IME commits them
-// (godotengine/godot#74043). This repairs one native window's input.
+// (godotengine/godot#74043).
 class WindowsImeCharRepair : public RefCounted {
 	GDCLASS(WindowsImeCharRepair, RefCounted)
 
@@ -23,6 +23,6 @@ private:
 	String last_error;
 };
 
-} // namespace godot
+}
 
 #endif

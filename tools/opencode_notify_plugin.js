@@ -1,6 +1,4 @@
 // OpenDesktopPet OpenCode notification plugin
-// OpenDesktopPet notification plugin for OpenCode's terminal interface.
-// OpenCode loads this file from the global plugin directory.
 import { join } from "node:path"
 import { spawn } from "node:child_process"
 
@@ -53,7 +51,6 @@ export const OpenDesktopPetNotification = async () => ({
     try {
       await invokeBridge(payload)
     } catch {
-      // Notification failures must never interrupt OpenCode.
     }
   },
 })

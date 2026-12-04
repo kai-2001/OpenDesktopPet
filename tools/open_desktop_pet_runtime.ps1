@@ -1,8 +1,3 @@
-# OpenDesktopPet runtime schema v1
-#
-# Notification hooks are separate PowerShell processes. They read this one
-# runtime registration only while a desktop-pet instance owns it; permanent UI
-# choices remain in Godot's ui_settings.cfg.
 
 function Get-OpenDesktopPetRuntime {
     param(

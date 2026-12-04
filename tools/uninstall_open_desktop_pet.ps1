@@ -17,6 +17,7 @@ $integrationHomeFileNames = @(
     'antigravity_cli_notify.ps1',
     'open_desktop_pet_runtime.ps1',
     'open_desktop_pet_runtime.json',
+    'installed_bridge_versions.json',
     'open_desktop_pet_notify_port.txt',
     'open_desktop_pet_codex_enabled.txt',
     'open_desktop_pet_vscode_codex_enabled.txt',
@@ -237,8 +238,6 @@ if ([string]::IsNullOrWhiteSpace($selectedMode)) {
     exit 0
 }
 
-## A failed step is reported at the end instead of stopping the uninstall,
-## so one locked or unreadable file never leaves the remaining steps undone.
 function Invoke-UninstallStep([string]$description, [scriptblock]$step) {
     try {
         & $step

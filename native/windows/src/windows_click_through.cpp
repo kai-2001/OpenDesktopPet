@@ -95,4 +95,4 @@ String WindowsClickThrough::get_last_error() const {
 	return last_error;
 }
 
-} // namespace godot
+}

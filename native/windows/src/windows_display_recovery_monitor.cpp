@@ -29,7 +29,7 @@ void set_startup_result(
 	p_condition.notify_one();
 }
 
-} // namespace
+}
 
 void WindowsDisplayRecoveryMonitor::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("start"), &WindowsDisplayRecoveryMonitor::start);
@@ -241,4 +241,4 @@ void WindowsDisplayRecoveryMonitor::_handle_power_message(WPARAM p_event) {
 	}
 }
 
-} // namespace godot
+}

@@ -185,8 +185,6 @@ function Get-HookStatus([string]$codexExecutable, [string]$cwd) {
 			return @{ status = 'missing'; message = 'Codex returned no hook configuration.' }
 		}
 		$hooks = @($entries[0].hooks)
-		# Stop, PermissionRequest and PreToolUse share one bridge; notifications
-		# are only complete when every one of them is enabled and trusted.
 		$petHooks = @($hooks | Where-Object {
 			[string]$_.command -like "*$stopBridgeFileName*"
 		})
@@ -281,7 +279,6 @@ if ($Action -eq 'Review') {
 	try {
 		$Host.UI.RawUI.WindowTitle = 'Codex Hook Review'
 	} catch {
-		# A custom title is optional; the review must still open.
 	}
 	Write-Host 'Open Desktop Pet installed Codex Stop, PermissionRequest, and PreToolUse hooks.'
 	Write-Host 'Recommended: choose 1. Review hooks.' -ForegroundColor Cyan
@@ -308,7 +305,6 @@ if ($Action -eq 'Review') {
 		$reviewMutex.Dispose()
 	}
 	if ($reviewExitCode -ne 0) {
-		# Keep the window open so a Codex start-up error stays readable.
 		Write-Host ''
 		Write-Host "Codex exited with code $reviewExitCode. Press Enter to close." -ForegroundColor Yellow
 		[void](Read-Host)

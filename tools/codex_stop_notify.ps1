@@ -1,10 +1,5 @@
 $ErrorActionPreference = 'SilentlyContinue'
 
-# OpenDesktopPet runtime schema v1
-# OpenDesktopPet bridge revision: 1
-# Codex Stop-hook bridge. Codex owns the hook lifecycle; this file only
-# classifies the host and translates a completed chat turn, or a turn waiting
-# for the user's answer, to the shared OpenDesktopPet runtime payload.
 $notifyHost = '127.0.0.1'
 $integrationHome = Join-Path $env:USERPROFILE '.open-desktop-pet'
 $runtimeHelperPath = Join-Path $integrationHome 'open_desktop_pet_runtime.ps1'
@@ -12,7 +7,6 @@ if (-not (Test-Path -LiteralPath $runtimeHelperPath)) {
 	$runtimeHelperPath = Join-Path $PSScriptRoot 'open_desktop_pet_runtime.ps1'
 }
 $logPath = Join-Path $env:TEMP 'OpenDesktopPet-codex-stop-hook.log'
-# Keep in sync with the PreToolUse matcher in install_codex_integration.ps1.
 $userInputToolPattern = '^request_user_input(_async)?$'
 
 function Write-HookLog([string]$message) {
@@ -21,7 +15,6 @@ function Write-HookLog([string]$message) {
 			'[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'), $message
 		)
 	} catch {
-		# Diagnostics must never affect Codex.
 	}
 }
 
@@ -59,7 +52,6 @@ function Test-ProcessTree([scriptblock]$matchesProcess) {
 			$parentId = [int]$process.ParentProcessId
 		}
 	} catch {
-		# Process inspection is only a routing hint.
 	}
 	return $false
 }
@@ -208,7 +200,6 @@ try {
 		'failed error-type={0} message={1}' -f
 		$_.Exception.GetType().Name, $_.Exception.Message
 	)
-	# A pet notification must never make a Codex turn fail.
 	exit 0
 }
 

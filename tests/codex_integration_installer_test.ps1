@@ -98,6 +98,10 @@ try {
 	$questionGroup = @($installedHooks.hooks.PreToolUse)[0]
 	Assert-Installer ($questionGroup.matcher -eq '^request_user_input(_async)?$') `
 		'The PreToolUse hook must only match the Codex question tools.'
+	$bridgeText = Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'tools\codex_stop_notify.ps1')
+	$bridgeMatcher = [regex]::Match($bridgeText, "\`$userInputToolPattern = '([^']+)'").Groups[1].Value
+	Assert-Installer ($questionGroup.matcher -eq $bridgeMatcher) `
+		'The installer and the bridge must recognize the same Codex question tools.'
 
 	& $installerPath | Out-Null
 	$reinstalledHooksText = Get-Content -LiteralPath $hooksPath -Raw -Encoding UTF8

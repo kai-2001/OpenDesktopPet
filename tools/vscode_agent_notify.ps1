@@ -1,8 +1,5 @@
 $ErrorActionPreference = 'SilentlyContinue'
 
-# OpenDesktopPet runtime schema v1
-# VS Code Agent Hook bridge for OpenDesktopPet.
-# The hook must never block or change the agent's behavior.
 $notifyHost = '127.0.0.1'
 $integrationHome = Join-Path $env:USERPROFILE '.open-desktop-pet'
 $runtimeHelperPath = Join-Path $integrationHome 'open_desktop_pet_runtime.ps1'
@@ -17,7 +14,6 @@ function Write-HookLog([string]$message) {
             '[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'), $message
         )
     } catch {
-        # Diagnostics must never affect VS Code or the agent.
     }
 }
 
@@ -63,8 +59,8 @@ try {
         Complete-Hook
     }
 
-    # A repeated Stop hook means the agent is continuing because of a previous
-    # Stop hook. We never block the agent and avoid a duplicate notification.
+    # VS Code sets stop_hook_active when the agent continues because of a
+    # previous Stop hook.
     if ([bool]$event.stop_hook_active) {
         Write-HookLog 'ignored reason=stop-hook-already-active'
         Complete-Hook

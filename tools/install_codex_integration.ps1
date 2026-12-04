@@ -18,14 +18,11 @@ $sourceStopBridge = Join-Path $PSScriptRoot 'codex_stop_notify.ps1'
 $sourceRuntimeHelper = Join-Path $PSScriptRoot 'open_desktop_pet_runtime.ps1'
 $installMarker = Join-Path $codexHome 'open_desktop_pet_codex_installed.txt'
 
-# Legacy notify paths are retained only for migration and uninstall cleanup.
-# New installations never create these files.
 $legacyNotifyBridge = Join-Path $codexHome 'open_desktop_pet_notify.ps1'
 $legacyPreviousNotify = Join-Path $codexHome 'open_desktop_pet_previous_notify.json'
 $stopBridgeFileName = [IO.Path]::GetFileName($installedStopBridge)
 $legacyBridgeFileName = [IO.Path]::GetFileName($legacyNotifyBridge)
-# One bridge serves every event. Codex runs these hooks synchronously, so the
-# PreToolUse matcher must stay limited to the question tools.
+# Codex runs hooks synchronously, so PreToolUse must match only question tools.
 $hookEvents = @(
 	[pscustomobject]@{ Name = 'Stop'; Matcher = $null },
 	[pscustomobject]@{ Name = 'PermissionRequest'; Matcher = $null },
@@ -296,7 +293,6 @@ New-Item -ItemType Directory -Force -Path $integrationHome | Out-Null
 
 if ($Uninstall) {
 	if (Test-Path -LiteralPath $hookConfigPath) {
-		# Read the file directly: an unreadable file is left exactly as it is.
 		$settings = $null
 		try {
 			$settings = Get-Content -LiteralPath $hookConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -307,8 +303,6 @@ if ($Uninstall) {
 			$null -ne $settings.hooks) {
 			$before = $settings | ConvertTo-Json -Depth 20 -Compress
 			Remove-OpenDesktopPetHooks $settings
-			# Only a file this integration changed is written back. The emptied
-			# "hooks" object, and a file left with nothing at all, are removed.
 			if (($settings | ConvertTo-Json -Depth 20 -Compress) -ne $before) {
 				if (@($settings.hooks.PSObject.Properties).Count -eq 0) {
 					$settings.PSObject.Properties.Remove('hooks')

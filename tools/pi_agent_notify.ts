@@ -1,10 +1,5 @@
-/* OpenDesktopPet Pi notification extension
- *
- * Pi exposes agent_settled for integrations that need to know the complete
- * run is finished, including retries, compaction, and queued follow-ups. This
- * extension sends only a small local UDP status payload; it never forwards
- * prompts, answers, tool output, or source code.
- */
+// OpenDesktopPet Pi notification extension
+// Pi fires agent_settled only after retries, compaction and queued follow-ups.
 
 import { createSocket } from "node:dgram";
 import { existsSync, readFileSync } from "node:fs";
@@ -14,7 +9,6 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 const RUNTIME_FILE_NAME = "open_desktop_pet_runtime.json";
 const RUNTIME_SCHEMA_VERSION = 1;
-// Keep the existing runtime key for compatibility; it represents all Pi models.
 const RUNTIME_TARGET = "pi_codex_terminal";
 const NOTIFY_HOST = "127.0.0.1";
 const MAX_PORT = 65535;

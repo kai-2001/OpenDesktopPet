@@ -10,11 +10,10 @@
 namespace godot {
 namespace {
 
-constexpr UINT_PTR SUBCLASS_ID = 0x4f445049; // "ODPI"
+constexpr UINT_PTR SUBCLASS_ID = 0x4f445049;
 
 struct RepairState {
-	// Scan code of a key-down whose WM_CHAR may still follow; 0 when none.
-	UINT pending_key_scan = 0;
+	UINT scan_of_key_down_awaiting_char = 0;
 	bool composing = false;
 };
 
@@ -41,25 +40,25 @@ LRESULT CALLBACK repair_window_proc(
 		case WM_KEYDOWN:
 		case WM_SYSKEYDOWN:
 			// Godot ignores key-downs while composing; they cannot carry a character.
-			state->pending_key_scan = state->composing ? 0 : scan_code(p_lparam);
+			state->scan_of_key_down_awaiting_char = state->composing ? 0 : scan_code(p_lparam);
 			break;
 		case WM_KEYUP:
 		case WM_SYSKEYUP:
-			state->pending_key_scan = 0;
+			state->scan_of_key_down_awaiting_char = 0;
 			break;
 		case WM_IME_STARTCOMPOSITION:
 			state->composing = true;
-			state->pending_key_scan = 0;
+			state->scan_of_key_down_awaiting_char = 0;
 			break;
 		case WM_IME_ENDCOMPOSITION:
 			state->composing = false;
-			state->pending_key_scan = 0;
+			state->scan_of_key_down_awaiting_char = 0;
 			break;
 		case WM_CHAR: {
 			// A character translated from a key-down is delivered by that key-down,
 			// so only text without one (committed by an IME) needs repair.
-			const bool from_key = state->pending_key_scan != 0 && state->pending_key_scan == scan_code(p_lparam);
-			state->pending_key_scan = 0;
+			const bool from_key = state->scan_of_key_down_awaiting_char != 0 && state->scan_of_key_down_awaiting_char == scan_code(p_lparam);
+			state->scan_of_key_down_awaiting_char = 0;
 			if (!from_key && !state->composing && is_dropped_character(p_wparam)) {
 				// Godot takes the character for a key-down from the WM_CHAR right
 				// after it, without the extended-key check. VK_PROCESSKEY is the key
@@ -77,7 +76,7 @@ LRESULT CALLBACK repair_window_proc(
 	return DefSubclassProc(p_window, p_message, p_wparam, p_lparam);
 }
 
-} // namespace
+}
 
 void WindowsImeCharRepair::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("attach", "window_handle"), &WindowsImeCharRepair::attach);
@@ -114,4 +113,4 @@ String WindowsImeCharRepair::get_last_error() const {
 	return last_error;
 }
 
-} // namespace godot
+}

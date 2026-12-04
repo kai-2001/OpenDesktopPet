@@ -1,10 +1,5 @@
 $ErrorActionPreference = 'SilentlyContinue'
 
-# OpenDesktopPet runtime schema v1
-# OpenCode bridge for OpenDesktopPet. It distinguishes the host where the
-# OpenCode session was started: VS Code, OpenCode Desktop, or a normal terminal.
-# It is intentionally best-effort: a pet notification must never interrupt an
-# OpenCode session or change its exit status.
 $notifyHost = '127.0.0.1'
 $integrationHome = Join-Path $env:USERPROFILE '.open-desktop-pet'
 $runtimeHelperPath = Join-Path $integrationHome 'open_desktop_pet_runtime.ps1'
@@ -19,7 +14,6 @@ function Write-NotifyLog([string]$message) {
             '[{0}] {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'), $message
         )
     } catch {
-        # Diagnostics must never affect OpenCode.
     }
 }
 
@@ -90,7 +84,6 @@ function Test-OpenCodeDesktopProcess([object]$runtime) {
             $parentId = [int]$process.ParentProcessId
         }
     } catch {
-        # Process inspection is only a routing hint.
     }
     return $false
 }
@@ -115,7 +108,6 @@ function Test-VsCodeProcess {
             $parentId = [int]$process.ParentProcessId
         }
     } catch {
-        # Process inspection is only a routing hint.
     }
     return $false
 }

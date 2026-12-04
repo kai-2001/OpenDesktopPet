@@ -5,6 +5,7 @@ const LocalAgentNotificationReceiverScript = preload("res://scripts/local_agent_
 const AgentNotificationRouterScript = preload("res://scripts/agent_notification_router.gd")
 const CodexHookTrustServiceScript = preload("res://scripts/codex_hook_trust_service.gd")
 const AgentChannelCatalogScript = preload("res://scripts/agent_channel_catalog.gd")
+const UpdateCheckServiceScript = preload("res://scripts/update_check_service.gd")
 const UI_SETTINGS_PATH := "user://ui_settings.cfg"
 const DEFAULT_PORT := 38571
 const MIN_PORT := 1024
@@ -12,8 +13,7 @@ const MAX_PORT := 65535
 const RUNTIME_FILE_NAME := "open_desktop_pet_runtime.json"
 const RUNTIME_HELPER_FILE_NAME := "open_desktop_pet_runtime.ps1"
 const RUNTIME_SCHEMA_VERSION := 1
-const RUNTIME_BRIDGE_MARKER := "OpenDesktopPet runtime schema v1"
-const BRIDGE_REVISION_PATTERN := "OpenDesktopPet bridge revision:\\s*(\\d+)"
+const INSTALLED_VERSIONS_FILE_NAME := "installed_bridge_versions.json"
 const CODEX_INSTALL_MARKER := "open_desktop_pet_codex_installed.txt"
 const COPILOT_INSTALL_MARKER := "open_desktop_pet_copilot_installed.txt"
 const OPENCODE_INSTALL_MARKER := "open_desktop_pet_opencode_installed.txt"
@@ -413,13 +413,7 @@ func is_codex_configured() -> bool:
 		return false
 	if not FileAccess.file_exists(codex_home.path_join(CODEX_INSTALL_MARKER)):
 		return false
-	if not _has_runtime_bridge_support(
-		integration_home, integration_home.path_join(CODEX_STOP_SCRIPT_FILE_NAME)
-	):
-		return false
-	if not _is_bridge_current(
-		integration_home.path_join(CODEX_STOP_SCRIPT_FILE_NAME), CODEX_STOP_SCRIPT_FILE_NAME
-	):
+	if not _are_bridge_copies_current(integration_home, CODEX_STOP_SCRIPT_FILE_NAME, CODEX_STOP_SCRIPT_FILE_NAME):
 		return false
 	return _has_codex_stop_hook(
 		_read_text_file(codex_home.path_join(CODEX_HOOK_CONFIG_FILE_NAME))
@@ -459,13 +453,7 @@ func is_copilot_configured() -> bool:
 		return false
 	if not FileAccess.file_exists(integration_home.path_join(COPILOT_INSTALL_MARKER)):
 		return false
-	if not _has_runtime_bridge_support(
-		integration_home, integration_home.path_join(COPILOT_NOTIFY_SCRIPT_FILE_NAME)
-	):
-		return false
-	if not _is_bridge_current(
-		integration_home.path_join(COPILOT_NOTIFY_SCRIPT_FILE_NAME), COPILOT_NOTIFY_TOOL_FILE_NAME
-	):
+	if not _are_bridge_copies_current(integration_home, COPILOT_NOTIFY_SCRIPT_FILE_NAME, COPILOT_NOTIFY_TOOL_FILE_NAME):
 		return false
 	var hook_config := _user_profile_path().path_join(
 		".copilot/hooks/%s" % COPILOT_HOOK_CONFIG_FILE_NAME
@@ -482,13 +470,7 @@ func is_opencode_configured() -> bool:
 		return false
 	if not FileAccess.file_exists(integration_home.path_join(OPENCODE_INSTALL_MARKER)):
 		return false
-	if not _has_runtime_bridge_support(
-		integration_home, integration_home.path_join(OPENCODE_NOTIFY_SCRIPT_FILE_NAME)
-	):
-		return false
-	if not _is_bridge_current(
-		integration_home.path_join(OPENCODE_NOTIFY_SCRIPT_FILE_NAME), OPENCODE_NOTIFY_SCRIPT_FILE_NAME
-	):
+	if not _are_bridge_copies_current(integration_home, OPENCODE_NOTIFY_SCRIPT_FILE_NAME, OPENCODE_NOTIFY_SCRIPT_FILE_NAME):
 		return false
 	var plugin_path := _user_profile_path().path_join(
 		".config/opencode/plugins/%s" % OPENCODE_PLUGIN_FILE_NAME
@@ -505,14 +487,7 @@ func is_claude_code_configured() -> bool:
 		return false
 	if not FileAccess.file_exists(integration_home.path_join(CLAUDE_CODE_INSTALL_MARKER)):
 		return false
-	if not _has_runtime_bridge_support(
-		integration_home, integration_home.path_join(CLAUDE_CODE_NOTIFY_SCRIPT_FILE_NAME)
-	):
-		return false
-	if not _is_bridge_current(
-		integration_home.path_join(CLAUDE_CODE_NOTIFY_SCRIPT_FILE_NAME),
-		CLAUDE_CODE_NOTIFY_SCRIPT_FILE_NAME
-	):
+	if not _are_bridge_copies_current(integration_home, CLAUDE_CODE_NOTIFY_SCRIPT_FILE_NAME, CLAUDE_CODE_NOTIFY_SCRIPT_FILE_NAME):
 		return false
 	var settings_text := _read_text_file(
 		_claude_home_path().path_join(CLAUDE_CODE_SETTINGS_FILE_NAME)
@@ -527,14 +502,7 @@ func is_gemini_cli_configured() -> bool:
 		return false
 	if not FileAccess.file_exists(integration_home.path_join(GEMINI_CLI_INSTALL_MARKER)):
 		return false
-	if not _has_runtime_bridge_support(
-		integration_home, integration_home.path_join(GEMINI_CLI_NOTIFY_SCRIPT_FILE_NAME)
-	):
-		return false
-	if not _is_bridge_current(
-		integration_home.path_join(GEMINI_CLI_NOTIFY_SCRIPT_FILE_NAME),
-		GEMINI_CLI_NOTIFY_SCRIPT_FILE_NAME
-	):
+	if not _are_bridge_copies_current(integration_home, GEMINI_CLI_NOTIFY_SCRIPT_FILE_NAME, GEMINI_CLI_NOTIFY_SCRIPT_FILE_NAME):
 		return false
 	var settings_text := _read_text_file(
 		_gemini_home_path().path_join(GEMINI_CLI_SETTINGS_FILE_NAME)
@@ -550,13 +518,7 @@ func is_antigravity_cli_configured() -> bool:
 		return false
 	if not FileAccess.file_exists(integration_home.path_join(AGY_INSTALL_MARKER)):
 		return false
-	if not _has_runtime_bridge_support(
-		integration_home, integration_home.path_join(AGY_NOTIFY_SCRIPT_FILE_NAME)
-	):
-		return false
-	if not _is_bridge_current(
-		integration_home.path_join(AGY_NOTIFY_SCRIPT_FILE_NAME), AGY_NOTIFY_SCRIPT_FILE_NAME
-	):
+	if not _are_bridge_copies_current(integration_home, AGY_NOTIFY_SCRIPT_FILE_NAME, AGY_NOTIFY_SCRIPT_FILE_NAME):
 		return false
 	var hooks_text := _read_text_file(
 		_gemini_home_path().path_join("config").path_join(AGY_HOOKS_FILE_NAME)
@@ -586,7 +548,7 @@ func is_pi_configured() -> bool:
 		return false
 	if not FileAccess.file_exists(extension_path):
 		return false
-	if not _is_bridge_current(extension_path, PI_EXTENSION_TOOL_FILE_NAME):
+	if not _is_installed_copy_current(extension_path, PI_EXTENSION_TOOL_FILE_NAME):
 		return false
 	var extension_text := _read_text_file(extension_path)
 	return (
@@ -765,30 +727,69 @@ func _stop_codex_setup() -> void:
 	_codex_setup_target_name = ""
 
 
-func _has_runtime_bridge_support(integration_home: String, bridge_path: String) -> bool:
-	var helper_text := _read_text_file(integration_home.path_join(RUNTIME_HELPER_FILE_NAME))
-	var bridge_text := _read_text_file(bridge_path)
-	return helper_text.contains(RUNTIME_BRIDGE_MARKER) and bridge_text.contains(
-		RUNTIME_BRIDGE_MARKER
+func _are_bridge_copies_current(
+	integration_home: String, installed_file_name: String, tool_file_name: String
+) -> bool:
+	return _is_installed_copy_current(
+		integration_home.path_join(RUNTIME_HELPER_FILE_NAME), RUNTIME_HELPER_FILE_NAME
+	) and _is_installed_copy_current(
+		integration_home.path_join(installed_file_name), tool_file_name
 	)
 
 
-# Upgrading the pet ships newer bridges in tools/, but configured agents keep
-# running the copy installed under the user profile. A lower installed revision
-# makes the agent count as unconfigured so startup reinstalls it. An equal or
-# higher revision is kept, so an older pet build never downgrades a bridge.
-func _is_bridge_current(installed_path: String, tool_file_name: String) -> bool:
-	var shipped_revision := bridge_revision(_read_text_file(_tool_path(tool_file_name)))
-	return bridge_revision(_read_text_file(installed_path)) >= shipped_revision
+func _is_installed_copy_current(installed_path: String, tool_file_name: String) -> bool:
+	var installed_text := _read_text_file(installed_path)
+	if installed_text.is_empty():
+		return false
+	if _same_text(installed_text, _read_text_file(_tool_path(tool_file_name))):
+		return true
+	var installed_by := String(_installed_bridge_versions().get(tool_file_name, ""))
+	return UpdateCheckServiceScript.is_newer(
+		installed_by, UpdateCheckServiceScript.current_version()
+	)
 
 
-static func bridge_revision(text: String) -> int:
-	var pattern := RegEx.new()
-	pattern.compile(BRIDGE_REVISION_PATTERN)
-	var found := pattern.search(text)
-	if found == null:
-		return 0
-	return int(found.get_string(1))
+func _record_bridge_copies_installed_by_this_version() -> void:
+	var versions := _installed_bridge_versions()
+	for copy: Array in _bridge_copies():
+		if _same_text(_read_text_file(copy[0]), _read_text_file(_tool_path(copy[1]))):
+			versions[copy[1]] = UpdateCheckServiceScript.current_version()
+	var file := FileAccess.open(_installed_versions_path(), FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(versions, "\t"))
+
+
+func _bridge_copies() -> Array:
+	var integration_home := _integration_home_path()
+	var copies: Array = [
+		[integration_home.path_join(RUNTIME_HELPER_FILE_NAME), RUNTIME_HELPER_FILE_NAME],
+		[integration_home.path_join(CODEX_STOP_SCRIPT_FILE_NAME), CODEX_STOP_SCRIPT_FILE_NAME],
+		[integration_home.path_join(COPILOT_NOTIFY_SCRIPT_FILE_NAME), COPILOT_NOTIFY_TOOL_FILE_NAME],
+		[integration_home.path_join(OPENCODE_NOTIFY_SCRIPT_FILE_NAME), OPENCODE_NOTIFY_SCRIPT_FILE_NAME],
+		[integration_home.path_join(CLAUDE_CODE_NOTIFY_SCRIPT_FILE_NAME), CLAUDE_CODE_NOTIFY_SCRIPT_FILE_NAME],
+		[integration_home.path_join(GEMINI_CLI_NOTIFY_SCRIPT_FILE_NAME), GEMINI_CLI_NOTIFY_SCRIPT_FILE_NAME],
+		[integration_home.path_join(AGY_NOTIFY_SCRIPT_FILE_NAME), AGY_NOTIFY_SCRIPT_FILE_NAME],
+	]
+	var pi_extension_path := _pi_extension_path()
+	if not pi_extension_path.is_empty():
+		copies.append([pi_extension_path, PI_EXTENSION_TOOL_FILE_NAME])
+	return copies
+
+
+func _installed_bridge_versions() -> Dictionary:
+	var text := _read_text_file(_installed_versions_path())
+	if text.is_empty():
+		return {}
+	var parsed: Variant = JSON.parse_string(text)
+	return parsed if parsed is Dictionary else {}
+
+
+func _installed_versions_path() -> String:
+	return _integration_home_path().path_join(INSTALLED_VERSIONS_FILE_NAME)
+
+
+static func _same_text(first: String, second: String) -> bool:
+	return first.replace("\r\n", "\n") == second.replace("\r\n", "\n")
 
 
 func _set_codex_target_enabled(target: String, value: bool) -> void:
@@ -843,8 +844,10 @@ func _ensure_setup_configuration(setup: String, failure_name: String) -> bool:
 	if _is_setup_configured(setup):
 		return true
 	var installer := String(AgentChannelCatalogScript.SETUPS[setup]["installer"])
-	if _run_configuration_tool(installer) and _is_setup_configured(setup):
-		return true
+	if _run_configuration_tool(installer):
+		_record_bridge_copies_installed_by_this_version()
+		if _is_setup_configured(setup):
+			return true
 	configuration_failed.emit(failure_name)
 	return false
 

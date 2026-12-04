@@ -41,8 +41,8 @@ function Save-Settings($settings) {
     New-Item -ItemType Directory -Force -Path $antigravityConfigHome | Out-Null
     $tempPath = "$hooksPath.open-desktop-pet.tmp"
     $json = $settings | ConvertTo-Json -Depth 20
-    # Windows PowerShell 5.1's `-Encoding UTF8` writes a BOM. Keep the
-    # configuration compatible with Antigravity CLI's JSON parser.
+    # Windows PowerShell 5.1's `-Encoding UTF8` writes a BOM, which Antigravity
+    # CLI's JSON parser rejects.
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($tempPath, $json, $utf8NoBom)
     Move-Item -LiteralPath $tempPath -Destination $hooksPath -Force
@@ -116,8 +116,7 @@ function Remove-OpenDesktopPetHooks($settings) {
                 -Value $remaining -Force
         }
     }
-    # PSObject.Properties has no Count in Windows PowerShell 5.1, so an
-    # emptied entry used to stay behind; count it as an array instead.
+    # PSObject.Properties has no Count in Windows PowerShell 5.1.
     if (@($hookDefinition.PSObject.Properties).Count -eq 0) {
         $settings.PSObject.Properties.Remove($hookName)
     }
@@ -133,7 +132,6 @@ function New-AntigravityHookEntry([string]$command) {
 
 if ($Uninstall) {
     if (Test-Path -LiteralPath $hooksPath) {
-        # Read the file directly: an unreadable file is left exactly as it is.
         $settings = $null
         try {
             $settings = Get-Content -LiteralPath $hooksPath -Raw -Encoding UTF8 | ConvertFrom-Json
