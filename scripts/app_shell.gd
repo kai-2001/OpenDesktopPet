@@ -1,10 +1,6 @@
 class_name AppShell
 extends Node
 
-# The part of the app that outlives the pet. It owns the tray icon and the
-# single-instance link, and creates the pet (main.tscn) when it is shown.
-# Closing the pet saves and frees it completely, as if the app had quit, so
-# nothing keeps running or changing until the tray brings it back.
 
 const PetScene = preload("res://scenes/main.tscn")
 const InstanceLinkScript = preload("res://scripts/instance_link.gd")
@@ -13,14 +9,12 @@ const UpdateCheckServiceScript = preload("res://scripts/update_check_service.gd"
 const DesktopWindowServiceScript = preload("res://scripts/desktop_window_service.gd")
 const STATUS_ICON = preload("res://assets/branding/birthmark_app_icon.png")
 
-## How long a newer copy waits for the running one to save and exit.
 const HANDOFF_TIMEOUT_MS := 15000
 const NOTICE_SECONDS := 8.0
 const OLDER_VERSION_NOTICE := (
 	"較新版本的桌寵正在執行中。要使用舊版，請先在右下角的桌寵圖示按右鍵，選「退出」。"
 )
 
-## The open pet, or null while it is closed.
 var pet: Node = null
 var _link
 var _window_service = DesktopWindowServiceScript.new()
@@ -56,7 +50,6 @@ func is_pet_open() -> bool:
 	return is_instance_valid(pet)
 
 
-## Creates the pet, or brings an open one back into view.
 func show_pet(notice := "") -> void:
 	if _exiting:
 		return
@@ -82,7 +75,6 @@ func open_pet(notice := "") -> void:
 	_use_tray_menu(instance.get_tray_menu())
 
 
-## Saves the pet and frees it; the tray icon stays to bring it back.
 func close_pet() -> void:
 	if not is_pet_open():
 		return
@@ -109,8 +101,6 @@ func exit_app() -> void:
 	get_tree().quit()
 
 
-## Stops this launch when another copy already runs the pet, unless this copy
-## is newer: then the running one saves and exits and this one takes over.
 func _claim_instance() -> bool:
 	var result: Dictionary = _link.claim()
 	if String(result.role) == InstanceLinkScript.ROLE_PRIMARY:

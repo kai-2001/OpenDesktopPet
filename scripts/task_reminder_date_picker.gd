@@ -4,7 +4,6 @@ extends "res://scripts/task_reminder_popup.gd"
 signal date_selected(date: String)
 
 const CELL_SIZE := Vector2(36, 34)
-# Six weeks always fit a month, so the popup never changes height.
 const CELL_COUNT := 42
 
 var _selected_date := ""
@@ -103,7 +102,9 @@ func _shift_month(offset: int) -> void:
 	if focused != null and focused.has_meta("date"):
 		day = int(String(focused.get_meta("date")).right(2))
 	var shifted := TaskReminderDateTime.step_date(
-		TaskReminderDateTime.format_date(_display_year, _display_month, 1), 1, offset
+		TaskReminderDateTime.format_date(_display_year, _display_month, 1),
+		TaskReminderDateTime.DATE_SECTION_MONTH,
+		offset
 	)
 	_set_display_month(shifted)
 	if focused != null and focused.has_meta("date"):
@@ -120,7 +121,6 @@ func _rebuild_dates() -> void:
 		_dates_grid.remove_child(child)
 		child.queue_free()
 	_month_title.text = "%04d 年 %02d 月" % [_display_year, _display_month]
-	# Weekday names share the grid so their columns match the dates.
 	for weekday: String in ["日", "一", "二", "三", "四", "五", "六"]:
 		var label := Label.new()
 		label.text = weekday

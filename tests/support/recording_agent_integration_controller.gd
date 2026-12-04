@@ -72,8 +72,8 @@ func _init() -> void:
 	)
 
 
-func _is_headless() -> bool:
-	return false
+func _may_change_user_agent_setup() -> bool:
+	return true
 
 
 func _run_configuration_tool(installer_file_name: String) -> bool:

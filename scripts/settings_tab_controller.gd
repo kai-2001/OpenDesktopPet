@@ -1,10 +1,6 @@
 class_name SettingsTabController
 extends RefCounted
 
-# Owns the pet settings shown on the settings tab: frame rate, details theme,
-# focus mode, keeping the screen awake, pet size, Windows autostart and update
-# checks. It loads them at startup and lives for the whole session; the tab
-# controls are bound while the details window exists.
 
 const UI_SETTINGS_PATH := "user://ui_settings.cfg"
 const DEFAULT_TARGET_FPS := 30
@@ -13,7 +9,6 @@ const DEFAULT_KEEP_SCREEN_ON := false
 const DEFAULT_FOCUS_MODE := false
 const UpdateCheckCoordinatorScript = preload("res://scripts/update_check_coordinator.gd")
 
-# Emitted after the details theme is saved; the window must be rebuilt.
 signal theme_changed
 
 var theme_mode := "light"
@@ -110,11 +105,10 @@ func bind(view, refs: Dictionary) -> void:
 	_update_release_page_button = refs["update_release_page_button"] as Button
 	_update_skip_button = refs["update_skip_button"] as Button
 	refresh_update_ui()
+	_query_autostart()
 
 
-## The settings view cannot request this before its signals and control
-## references exist, so the owner queues it once binding is complete.
-func query_autostart() -> void:
+func _query_autostart() -> void:
 	if is_autostart_supported():
 		call_deferred("_start_autostart_operation", "query", false)
 
@@ -285,8 +279,6 @@ func _finish_autostart_operation(
 	enabled: bool,
 	result: Dictionary
 ) -> void:
-	# A panel can be closed and recreated while an older registry request is
-	# finishing. Only the newest request may update the current controls.
 	if _autostart_service != null \
 			and operation_id >= 0 \
 			and not _autostart_service.is_latest_operation(operation_id):
@@ -303,9 +295,7 @@ func _finish_autostart_operation(
 		if matches:
 			_settings_feedback.text = "已設定由目前這個 EXE 隨 Windows 登入啟動。"
 		elif legacy_matches:
-			# Older builds stored Godot's forward-slash executable path. The
-			# entry already expresses the user's autostart preference, so
-			# migrate it to a native Windows command automatically.
+			# Older builds wrote Godot's forward-slash path into the registry.
 			_settings_feedback.text = "正在更新舊的開機啟動路徑…"
 			_start_autostart_operation("set", true)
 		elif exists:

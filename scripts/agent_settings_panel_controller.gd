@@ -1,10 +1,6 @@
 class_name AgentSettingsPanelController
 extends RefCounted
 
-# Connects the Agent tab of the details window to AgentIntegrationController:
-# channel switches, the shared port, executable paths, setup status and the
-# Codex hook trust flow. It lives for the whole session; the tab controls are
-# bound while the details window exists.
 
 const AgentChannelCatalogScript = preload("res://scripts/agent_channel_catalog.gd")
 const CodexHookTrustServiceScript = preload("res://scripts/codex_hook_trust_service.gd")

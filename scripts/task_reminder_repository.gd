@@ -39,7 +39,6 @@ func all() -> Array[Dictionary]:
 	return result
 
 
-# Lets a caller undo in-memory changes that could not be saved.
 func snapshot() -> Array[Dictionary]:
 	return all()
 
@@ -152,8 +151,7 @@ func _normalize(raw: Dictionary) -> Dictionary:
 	if id.is_empty() or title.is_empty() or due_date.is_empty():
 		return {}
 	var status := String(raw.get("status", "todo"))
-	# The UI has one binary task state. Preserve legacy closed items as done,
-	# and migrate the obsolete in-progress state back to pending.
+	# Reminder files saved by older builds may hold "closed" or "in_progress".
 	status = "done" if status in ["done", "cancelled"] else "todo"
 	var all_day := bool(raw.get("all_day", false))
 	var due_time := String(raw.get("due_time", "")).strip_edges()

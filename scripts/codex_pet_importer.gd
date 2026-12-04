@@ -114,12 +114,9 @@ static func _build_actions(spritesheet_path: String, sprite_version: int) -> Dic
 		"move": running_right.duplicate(true),
 		"drag": running_right.duplicate(true),
 		"work": running.duplicate(true),
-		# Autonomous actions unlocked through long-term care.
 		"waving": waving.duplicate(true),
 		"review": review.duplicate(true),
 		"waiting": waiting.duplicate(true),
-		# Event reactions: never picked autonomously and never locked, because
-		# they report Agent or care state rather than reward progression.
 		"agent_done": waving.duplicate(true),
 		"agent_waiting": waiting.duplicate(true),
 		"failed": failed.duplicate(true),

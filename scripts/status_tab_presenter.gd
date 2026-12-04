@@ -1,9 +1,6 @@
 class_name StatusTabPresenter
 extends RefCounted
 
-# Shows the pet's progress on the status tab and forwards its care buttons and
-# auto feeder controls. It lives for the whole session; the tab controls are
-# bound while the details window exists.
 
 const PetStateScript = preload("res://scripts/pet_state.gd")
 const CARE_ACTION_IDS := {"feed": 1, "water": 2, "pet": 3, "work": 4, "sleep": 5}
@@ -84,10 +81,10 @@ func refresh(snapshot: Dictionary, level_text: String) -> void:
 			_unlock_status.text = "下一動作：%s　需要 Lv.%d、親密度 %d" % [
 				next_unlock.name, next_unlock.level, next_unlock.affection
 			]
-		# Round down so the shown percent never claims more than the rules see:
-		# 19.8 energy reads 19%, matching the 20-energy work requirement.
 		for key: String in stats_bars:
-			(stats_bars[key] as ProgressBar).value = floorf(float(snapshot[key]))
+			(stats_bars[key] as ProgressBar).value = _percent_never_above_rules(
+				float(snapshot[key])
+			)
 	_refresh_auto_feeder(snapshot)
 
 
@@ -139,8 +136,6 @@ func _refresh_auto_feeder(snapshot: Dictionary) -> void:
 		)
 		_set_auto_feeder_status("", "")
 		return
-	# The switch already shows on/off; only "paused" needs a word, because the
-	# switch reads on while the feeder is not actually working.
 	if not enabled:
 		_auto_feeder_toggle.tooltip_text = "開啟後會自動照顧飽食、水分與體力。"
 		_set_auto_feeder_status("", "")
@@ -186,3 +181,7 @@ func _on_auto_feeder_buy_requested() -> void:
 
 func _on_auto_feeder_toggled(enabled: bool) -> void:
 	_state.set_auto_feeder_enabled(enabled)
+
+
+func _percent_never_above_rules(value: float) -> float:
+	return floorf(value)

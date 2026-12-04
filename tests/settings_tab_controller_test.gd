@@ -88,7 +88,6 @@ func _run() -> void:
 
 	var view := FakeView.new()
 	controller.bind(view, refs)
-	controller.query_autostart()
 	_assert_true(service.operations.is_empty(), "the query waits until binding finishes")
 	await process_frame
 	_assert_true(service.operations == ["query"], "the query runs once after binding")

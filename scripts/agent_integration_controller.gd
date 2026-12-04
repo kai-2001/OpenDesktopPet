@@ -44,8 +44,6 @@ const AGY_HOOKS_FILE_NAME := "hooks.json"
 const AGY_HOOK_NAME := "open-desktop-pet"
 const CODEX_URI := "vscode://command/chatgpt.openSidebar"
 const CLAUDE_CODE_VSCODE_URI := "vscode://anthropic.claude-code/open"
-# Semantic reactions; main plays the character's matching action when it has
-# one (Codex pets do) and falls back to pet / idle otherwise.
 const REACTION_DONE := "agent_done"
 const REACTION_WAITING := "agent_waiting"
 const REACTION_ERROR := "failed"
@@ -190,13 +188,12 @@ func set_channel_enabled(channel_id: String, value: bool) -> void:
 		return
 	var setup := String(channel["setup"])
 	var target := String(channel["target"])
-	if setup == AgentChannelCatalogScript.SETUP_CODEX and value and not _is_headless():
-		# Codex channels turn on only after the background trust check passes.
+	if setup == AgentChannelCatalogScript.SETUP_CODEX and value and _may_change_user_agent_setup():
 		_begin_codex_enable(target, channel["setup_name"])
 	else:
 		if setup == AgentChannelCatalogScript.SETUP_CODEX:
 			_set_codex_target_enabled(target, value)
-		elif value and not _is_headless() \
+		elif value and _may_change_user_agent_setup() \
 				and not _ensure_setup_configuration(setup, channel["setup_name"]):
 			set(channel["property"], false)
 		else:
@@ -723,8 +720,6 @@ func _finish_codex_status_check(
 	mode: String, target: String, target_name: String, status: Dictionary
 ) -> void:
 	if mode == "upgrade":
-		# Enabled targets stay on: they already worked before the bridge
-		# update, and the review only has to restore trust for the new hooks.
 		if not _codex_hook_trust_service.is_trusted(status):
 			_pending_codex_target = target
 			_pending_codex_target_name = target_name
@@ -736,9 +731,6 @@ func _finish_codex_status_check(
 			)
 		return
 	if _is_codex_query_error(status):
-		# Unknown is not untrusted: report the failed check instead of sending
-		# the user to review hooks. A recheck keeps its pending target so the
-		# user can simply check again.
 		if mode == "enable":
 			_clear_pending_codex_enable()
 			_set_codex_target_enabled(target, false)
@@ -864,7 +856,7 @@ func _persist_agent_state() -> void:
 
 
 func _ensure_enabled_configurations() -> void:
-	if _is_headless():
+	if not _may_change_user_agent_setup():
 		return
 	var changed := false
 	for setup: String in AgentChannelCatalogScript.SETUPS:
@@ -1280,8 +1272,7 @@ func _integration_home_path() -> String:
 
 
 func _refresh_runtime_registration() -> void:
-	# Headless validation must never mutate the real user's notification state.
-	if _is_headless():
+	if not _may_change_user_agent_setup():
 		if is_any_enabled():
 			_start_receiver()
 		else:
@@ -1300,7 +1291,7 @@ func _start_receiver() -> bool:
 		return false
 	if is_running() and _receiver.get_port() == port:
 		return true
-	if not _is_headless() and _has_live_runtime_owner():
+	if _may_change_user_agent_setup() and _has_live_runtime_owner():
 		push_warning("另一個 Open Desktop Pet 實例正在管理 Agent 通知。")
 		return false
 	_stop_receiver()
@@ -1372,7 +1363,7 @@ func _runtime_enabled_targets() -> Dictionary:
 
 
 func _publish_runtime_if_running() -> void:
-	if not _is_headless() and is_running():
+	if _may_change_user_agent_setup() and is_running():
 		_write_runtime_state()
 
 
@@ -1556,10 +1547,8 @@ func _run_configuration_tool(installer_file_name: String) -> bool:
 	return exit_code == 0
 
 
-# Tests replace this to drive the desktop code paths without touching the
-# real user's Agent configuration.
-func _is_headless() -> bool:
-	return DisplayServer.get_name() == "headless"
+func _may_change_user_agent_setup() -> bool:
+	return DisplayServer.get_name() != "headless"
 
 
 func _tool_path(file_name: String) -> String:

@@ -3,7 +3,6 @@ extends "res://scripts/task_reminder_popup.gd"
 
 signal time_selected(time: String)
 
-# An odd row count keeps the selected value on the middle row.
 const VISIBLE_ROWS := 7
 const ROW_HEIGHT := 30
 const ROW_GAP := 2
@@ -84,8 +83,6 @@ func _column(
 	label.add_theme_font_size_override("font_size", 12)
 	label.add_theme_color_override("font_color", _theme.color("text_muted"))
 	column.add_child(label)
-	# The scroll bar is hidden like common time pickers; the wheel and
-	# dragging still scroll.
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = VISIBLE_ROWS * (ROW_HEIGHT + ROW_GAP)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -111,7 +108,6 @@ func _choose_hour(hour: int) -> void:
 	time_selected.emit(_time_text())
 
 
-# Choosing the minute completes the time, as in common desktop pickers.
 func _choose_minute(minute: int) -> void:
 	_minute = minute
 	_refresh_selection()
@@ -160,9 +156,8 @@ func _style_row(button: Button, selected: bool) -> void:
 			button.add_theme_stylebox_override(state + "_mirrored", compact[state])
 
 
-# Centre each column on its selected value; values near either end stop at
-# the edge. Set it again once the popup has laid out, because a scroll
-# container clamps offsets to its current content.
+# Godot's ScrollContainer clamps offsets to its current content, so the offset
+# is set again once the popup has laid out.
 func _scroll_to_selection() -> void:
 	_apply_scroll()
 	await get_tree().process_frame

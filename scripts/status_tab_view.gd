@@ -131,10 +131,6 @@ func build(tabs: TabContainer) -> Dictionary:
 	}
 
 
-## Centered title with the auto feeder on the right of the same line. A blank
-## spacer as wide as the feeder balances the left side so the title stays truly
-## centered. When the panel is too narrow for both, the feeder moves to its own
-## centered line under the title.
 func _build_care_header(title: Label, feeder_row: Control) -> Control:
 	var header := VBoxContainer.new()
 	header.add_theme_constant_override("separation", 6)
@@ -163,9 +159,8 @@ func _build_care_header(title: Label, feeder_row: Control) -> Control:
 		var target: Control = top_row if single_line else bottom_row
 		if feeder_row.get_parent() != target:
 			feeder_row.reparent(target, false)
-	# Defer so reparenting never happens inside the container's own sort pass.
+	# Godot containers must not be reparented during their own sort pass.
 	header.resized.connect(func() -> void: layout.call_deferred())
-	# The row changes width when the feeder is bought or switches state.
 	feeder_row.minimum_size_changed.connect(func() -> void: layout.call_deferred())
 	return header
 
@@ -190,14 +185,10 @@ func _build_auto_feeder_row() -> Dictionary:
 	var toggle := SettingsToggleSwitchScript.new()
 	toggle.name = "AutoFeederToggle"
 	toggle.configure(theme_mode, false)
-	# Narrower than the settings default so owning the feeder does not make the
-	# header wrap sooner than the buy button did.
 	toggle.custom_minimum_size = Vector2(80, 34)
 	toggle.visible = false
 	toggle.toggled.connect(func(value: bool) -> void: auto_feeder_toggled.emit(value))
 	row.add_child(toggle)
-	# A short state word sits in the row; the full explanation is its tooltip,
-	# so the feeder never adds an extra line under the care buttons.
 	var status: Label = _new_label("", 13, _details_color("#68747a", "#9da1a6"))
 	status.mouse_filter = Control.MOUSE_FILTER_STOP
 	status.visible = false

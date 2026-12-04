@@ -1,11 +1,6 @@
 class_name InstanceLink
 extends RefCounted
 
-# Keeps one running pet per save folder. Two pets sharing a save overwrite
-# each other's progress, so the first one listens on a local port derived
-# from its user data folder and a later launch asks it what to do instead of
-# starting a second pet. Isolated tests use their own data folder, so they
-# never reach the user's running pet.
 
 const UpdateCheckServiceScript = preload("res://scripts/update_check_service.gd")
 
@@ -17,16 +12,13 @@ const CONNECT_TIMEOUT_MS := 1500
 const REPLY_TIMEOUT_MS := 3000
 const MAX_MESSAGE_BYTES := 4096
 
-## The launching copy may stay: it is newer, so the running one exits.
 const REPLY_YIELD := "yield"
-## The launching copy must exit: the running one shows its pet instead.
 const REPLY_STAY := "stay"
 
 const ROLE_PRIMARY := "primary"
 const ROLE_SECONDARY := "secondary"
 
 var port := 0
-## Valid launch requests answered so far.
 var answered := 0
 var _server: TCPServer
 var _clients: Array[Dictionary] = []
@@ -42,7 +34,6 @@ static func port_for(user_data_dir: String) -> int:
 	return PORT_BASE + value % PORT_SPAN
 
 
-## What a running copy tells a launching one, from both versions.
 static func decide(incoming_version: String, running_version: String) -> String:
 	if UpdateCheckServiceScript.is_newer(incoming_version, running_version):
 		return REPLY_YIELD
@@ -53,10 +44,6 @@ static func current_version() -> String:
 	return String(ProjectSettings.get_setting("application/config/version", ""))
 
 
-## Becomes the running copy, or asks the running copy what to do.
-## Returns {"role": ROLE_PRIMARY} or {"role": ROLE_SECONDARY, "reply": ...}.
-## A port held by something that does not answer as a pet still starts this
-## copy, unlinked, so an unrelated program never keeps the pet from opening.
 func claim(version := current_version()) -> Dictionary:
 	if _listen():
 		return {"role": ROLE_PRIMARY}
@@ -66,7 +53,6 @@ func claim(version := current_version()) -> Dictionary:
 	return {"role": ROLE_SECONDARY, "reply": reply}
 
 
-## Waits for a running copy that agreed to yield to release the port.
 func wait_until_free(timeout_ms: int) -> bool:
 	var deadline := Time.get_ticks_msec() + timeout_ms
 	while Time.get_ticks_msec() < deadline:
@@ -80,8 +66,6 @@ func is_listening() -> bool:
 	return _server != null and _server.is_listening()
 
 
-## Answers launching copies. `decider` receives the launching version and
-## returns REPLY_YIELD or REPLY_STAY; it is called once per valid request.
 func poll(decider: Callable) -> void:
 	if not is_listening():
 		return
@@ -178,8 +162,7 @@ func _ask_running(version: String) -> String:
 	return ""
 
 
-## Quietly rejects anything that is not JSON, since any local program can
-## connect to the port.
+## Any local program can connect to this port.
 static func _parse(text: String) -> Variant:
 	var json := JSON.new()
 	return json.data if json.parse(text) == OK else null

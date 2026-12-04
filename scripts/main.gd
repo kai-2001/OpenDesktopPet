@@ -742,7 +742,7 @@ func _build_stats_window() -> void:
 	_stats_window_coordinator.theme_mode = _settings_tab.theme_mode
 	_stats_window_coordinator.reminder_coordinator = _task_reminder_coordinator
 	_stats_window_coordinator.last_state_message = _last_state_message
-	_stats_window_coordinator.agent_settings = (
+	_stats_window_coordinator.agent_settings_snapshot = (
 		_agent_controller.get_settings_snapshot() if _agent_controller != null else {}
 	)
 	_stats_window_coordinator.autostart_supported = _settings_tab.is_autostart_supported()
@@ -767,7 +767,6 @@ func _build_stats_window() -> void:
 	_agent_settings_panel.bind(
 		refs["agent_tab"], refs["agent_refs"], _settings_tab.theme_mode
 	)
-	_settings_tab.query_autostart()
 	_character_tab.bind(refs["character_tab"], refs["character_refs"])
 	_select_stats_tab(0)
 

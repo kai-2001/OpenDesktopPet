@@ -119,7 +119,6 @@ func style_button(button: Button, kind := "secondary") -> void:
 
 func style_input(control: Control) -> void:
 	control.add_theme_stylebox_override("normal", panel("surface", "border", 8))
-	# Matches disabled buttons so a field that cannot be typed in looks it.
 	control.add_theme_stylebox_override("read_only", panel("surface_subtle", "surface_subtle", 8))
 	control.add_theme_stylebox_override("focus", panel("surface", "accent", 8))
 	control.add_theme_color_override("font_color", color("text"))

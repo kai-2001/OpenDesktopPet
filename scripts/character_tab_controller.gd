@@ -1,11 +1,6 @@
 class_name CharacterTabController
 extends RefCounted
 
-# Runs the character tab: the pack list, importing, updating and deleting
-# packs, choosing the active character and the Codex Pet eye mask editor. It
-# lives for the whole session; the tab controls are bound while the details
-# window exists. Switching the live character is left to the caller, which
-# owns everything else that has to follow the new pack.
 
 const CharacterEffectPreferencesScript = preload(
 	"res://scripts/character_effect_preferences.gd"
@@ -23,8 +18,7 @@ var _view
 var _character_coordinator
 var _pet: Node2D
 var _state: Node
-# (character_id: String, is_reload: bool) -> bool
-var _apply_character: Callable
+var _switch_live_character: Callable
 var _feedback: Label
 var _mask_panel: Control
 var _mask_hint: Control
@@ -51,7 +45,7 @@ func configure(
 	_character_coordinator = character_coordinator
 	_pet = pet
 	_state = state
-	_apply_character = apply_character
+	_switch_live_character = apply_character
 
 
 func bind(view, refs: Dictionary) -> void:
@@ -374,7 +368,7 @@ func _use_selected_character() -> void:
 		return
 	var is_reload: bool = String(entry.id) == _pet.get_character_id()
 	_state.save_state()
-	_apply_character.call(String(entry.id), is_reload)
+	_switch_live_character.call(String(entry.id), is_reload)
 
 
 func _confirm_delete_selected_character() -> void:
@@ -406,7 +400,7 @@ func _delete_selected_character() -> void:
 		return
 	refresh_list("已刪除角色包；遊戲進度仍保留。")
 	if was_active:
-		_apply_character.call(DEFAULT_CHARACTER_ID, false)
+		_switch_live_character.call(DEFAULT_CHARACTER_ID, false)
 
 
 func _open_packs_folder() -> void:

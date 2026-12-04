@@ -275,11 +275,11 @@ func _assert_date_time_parsing() -> void:
 		_assert_equal(
 			TaskReminderDateTime.parse_date(case[0], "2026-10-26"), case[1], "date '%s' is read" % case[0]
 		)
-	_assert_equal(TaskReminderDateTime.step_time("23:59", 0, 1), "00:59", "hours wrap alone")
-	_assert_equal(TaskReminderDateTime.step_time("23:59", 1, 1), "23:00", "minutes wrap alone")
-	_assert_equal(TaskReminderDateTime.step_date("2026-10-31", 2, 1), "2026-11-01", "days move through months")
-	_assert_equal(TaskReminderDateTime.step_date("2026-01-31", 1, 1), "2026-02-28", "months keep the day inside")
-	_assert_equal(TaskReminderDateTime.step_date("2026-01-15", 1, -1), "2025-12-15", "months cross years")
+	_assert_equal(TaskReminderDateTime.step_time("23:59", TaskReminderDateTime.TIME_SECTION_HOUR, 1), "00:59", "hours wrap alone")
+	_assert_equal(TaskReminderDateTime.step_time("23:59", TaskReminderDateTime.TIME_SECTION_MINUTE, 1), "23:00", "minutes wrap alone")
+	_assert_equal(TaskReminderDateTime.step_date("2026-10-31", TaskReminderDateTime.DATE_SECTION_DAY, 1), "2026-11-01", "days move through months")
+	_assert_equal(TaskReminderDateTime.step_date("2026-01-31", TaskReminderDateTime.DATE_SECTION_MONTH, 1), "2026-02-28", "months keep the day inside")
+	_assert_equal(TaskReminderDateTime.step_date("2026-01-15", TaskReminderDateTime.DATE_SECTION_MONTH, -1), "2025-12-15", "months cross years")
 	_assert_equal(TaskReminderDateTime.step_date("2028-02-29", 0, 1), "2029-02-28", "years keep the day inside")
 
 

@@ -1,9 +1,6 @@
 class_name AgentChannelCatalog
 extends RefCounted
 
-# One entry per Agent notification switch. Adding an Agent means adding its
-# channel (and its setup, if it has a new installer) here; the controller,
-# settings file, runtime registration and Agent tab all iterate this catalog.
 
 const AgentNotificationRouterScript = preload("res://scripts/agent_notification_router.gd")
 const TARGET_VSCODE := AgentNotificationRouterScript.TARGET_VSCODE
@@ -20,8 +17,6 @@ const SETUP_GEMINI_CLI := "gemini_cli"
 const SETUP_ANTIGRAVITY_CLI := "antigravity_cli"
 const SETUP_PI := "pi"
 
-# Installer and the name reported when a startup reinstall fails, in the
-# order startup checks them.
 const SETUPS := {
 	SETUP_CODEX: {
 		"installer": "install_codex_integration.ps1",
@@ -53,7 +48,6 @@ const SETUPS := {
 	},
 }
 
-# Executable each notification target switches back to, in Agent tab order.
 const TARGETS := [
 	{
 		"target": TARGET_VSCODE,
@@ -102,10 +96,6 @@ const TARGETS := [
 	},
 ]
 
-# `property` is the controller field, `settings_section` the ui_settings.cfg
-# section and `runtime_key` the name the notification bridges read. Codex
-# channels use `setup_name` in their trust messages; other setups report it
-# when enabling fails.
 const CHANNELS := [
 	{
 		"id": "codex",

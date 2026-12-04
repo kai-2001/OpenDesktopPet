@@ -1,21 +1,14 @@
 class_name UpdateCheckService
 extends RefCounted
 
-## Pure rules for asking GitHub whether a newer public release exists.
-##
-## Privacy contract: the request is a plain GET to one fixed public endpoint
-## with no query string, no body, no cookies, and only the two headers GitHub
-## requires. Nothing from the user's settings, saves, characters, agents, or
-## installed version is sent. GitHub still sees the caller's IP address, which
-## the settings page states before the user turns automatic checks on.
 
 const REPOSITORY := "kai-2001/OpenDesktopPet"
 const LATEST_RELEASE_URL := "https://api.github.com/repos/kai-2001/OpenDesktopPet/releases/latest"
 const RELEASE_PAGE_PREFIX := "https://github.com/kai-2001/OpenDesktopPet/releases/tag/v"
 const REQUEST_HEADERS := [
 	"Accept: application/vnd.github+json",
-	# GitHub rejects requests without a User-Agent. A fixed product name
-	# replaces Godot's default, which would reveal the engine version.
+	# GitHub rejects requests without a User-Agent, and Godot's default one
+	# would reveal the engine version.
 	"User-Agent: OpenDesktopPet",
 ]
 const MAX_RESPONSE_BYTES := 512 * 1024
@@ -31,8 +24,6 @@ static func current_version() -> String:
 	return String(ProjectSettings.get_setting("application/config/version", "0.0.0"))
 
 
-## Returns [major, minor, patch], or an empty array for anything that is not a
-## plain release tag such as "v0.9.6". Pre-release suffixes are rejected.
 static func parse_version(text: String) -> PackedInt32Array:
 	var pattern := RegEx.new()
 	pattern.compile("^v?(\\d{1,4})\\.(\\d{1,4})\\.(\\d{1,4})$")
@@ -55,8 +46,6 @@ static func is_newer(candidate: String, current: String) -> bool:
 	return false
 
 
-## The page opened for the user is always rebuilt from the validated version,
-## so a tampered or unexpected response can never redirect them elsewhere.
 static func release_page_url(version: String) -> String:
 	var parts := parse_version(version)
 	if parts.is_empty():
@@ -64,8 +53,6 @@ static func release_page_url(version: String) -> String:
 	return "%s%d.%d.%d" % [RELEASE_PAGE_PREFIX, parts[0], parts[1], parts[2]]
 
 
-## Reads only the release tag and its draft/pre-release flags; release notes
-## and URLs from the response are ignored.
 static func evaluate_response(
 	result: int, response_code: int, body: PackedByteArray, current: String
 ) -> Dictionary:

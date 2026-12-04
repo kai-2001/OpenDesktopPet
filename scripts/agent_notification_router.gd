@@ -1,9 +1,6 @@
 class_name AgentNotificationRouter
 extends RefCounted
 
-## Pure routing rules shared by the local Agent notification receiver.
-## File installation, process detection, window focus, and UI state remain
-## outside this class so a new Agent does not need to modify every concern.
 
 const TARGET_VSCODE := "vscode"
 const TARGET_CODEX_APP := "codex_app"

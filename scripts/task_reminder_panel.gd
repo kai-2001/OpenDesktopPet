@@ -451,8 +451,6 @@ func _on_time_selected(time: String) -> void:
 	_time_edit.text = time
 
 
-# Typed dates and times are read leniently and rewritten in the standard
-# form when the field is submitted or loses focus.
 func _commit_date_edit() -> bool:
 	var date := TaskReminderDateTime.parse_date(
 		_date_edit.text, Time.get_date_string_from_system(false)
@@ -477,7 +475,6 @@ func _commit_time_edit() -> bool:
 	return true
 
 
-# Up and Down change the part of the date or time under the caret.
 func _on_schedule_edit_input(edit: LineEdit, event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or not edit.editable 			or key.is_ctrl_pressed() or key.is_alt_pressed() or key.is_shift_pressed():
@@ -490,14 +487,23 @@ func _on_schedule_edit_input(edit: LineEdit, event: InputEvent) -> void:
 		var time := TaskReminderDateTime.parse_time(edit.text)
 		if time.is_empty():
 			time = _editing_time
-		_on_time_selected(TaskReminderDateTime.step_time(time, 0 if caret <= 2 else 1, delta))
+		var time_section := (
+			TaskReminderDateTime.TIME_SECTION_HOUR
+			if caret <= 2
+			else TaskReminderDateTime.TIME_SECTION_MINUTE
+		)
+		_on_time_selected(TaskReminderDateTime.step_time(time, time_section, delta))
 	else:
 		var date := TaskReminderDateTime.parse_date(
 			edit.text, Time.get_date_string_from_system(false)
 		)
 		if date.is_empty():
 			date = _editing_date
-		var section := 0 if caret <= 4 else (1 if caret <= 7 else 2)
+		var section := TaskReminderDateTime.DATE_SECTION_DAY
+		if caret <= 4:
+			section = TaskReminderDateTime.DATE_SECTION_YEAR
+		elif caret <= 7:
+			section = TaskReminderDateTime.DATE_SECTION_MONTH
 		_on_date_selected(TaskReminderDateTime.step_date(date, section, delta))
 	edit.caret_column = caret
 	_form_feedback.text = ""
@@ -507,7 +513,6 @@ func _on_schedule_edit_input(edit: LineEdit, event: InputEvent) -> void:
 func _on_all_day_toggled(enabled: bool) -> void:
 	if not is_instance_valid(_time_edit):
 		return
-	# A timed reminder always starts from a valid time the picker can adjust.
 	if not enabled and TaskReminderDateTime.parse_time(_editing_time).is_empty():
 		_editing_time = _next_whole_hour()
 	_time_edit.editable = not enabled

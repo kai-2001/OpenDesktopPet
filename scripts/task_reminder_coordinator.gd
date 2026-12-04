@@ -5,7 +5,6 @@ const TaskReminderRepositoryScript = preload("res://scripts/task_reminder_reposi
 const POLL_INTERVAL_SECONDS := 15.0
 
 signal reminders_changed
-# Every reminder that became due in one check, so they can share one message.
 signal reminders_due(reminders: Array[Dictionary])
 
 var repository = TaskReminderRepositoryScript.new()
@@ -25,7 +24,6 @@ func process(delta: float) -> void:
 	if _poll_accumulator < POLL_INTERVAL_SECONDS:
 		return
 	_poll_accumulator = fmod(_poll_accumulator, POLL_INTERVAL_SECONDS)
-	# "Today" lists, the badge and the menu all depend on the date.
 	if _today() != _last_date:
 		_last_date = _today()
 		reminders_changed.emit()
@@ -128,8 +126,6 @@ func update_reminder(id: String, values: Dictionary) -> Dictionary:
 	if not repository.save():
 		repository.restore(previous)
 		return {}
-	# Only a new date or time is reminded again; a title edit or reopening a
-	# completed item keeps its earlier reminder.
 	if _due_key(before) != _due_key(reminder):
 		_notified_due_keys.erase(_due_key(reminder))
 	reminders_changed.emit()
@@ -160,8 +156,6 @@ func get_reminder(id: String) -> Dictionary:
 	return {}
 
 
-# The startup message covers everything already due, overdue items included,
-# so none of them is reminded again a moment later.
 func _prime_current_due_items() -> void:
 	for reminder: Dictionary in get_all_reminders():
 		if _is_open(reminder) and _is_due_now(reminder):

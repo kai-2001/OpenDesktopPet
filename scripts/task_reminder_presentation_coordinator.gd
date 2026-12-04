@@ -51,8 +51,6 @@ func startup_message() -> String:
 	return "\n".join(lines)
 
 
-# One bubble for every timed reminder that became due together, so none hides
-# another. Items from another day show their date.
 func due_message(reminders: Array[Dictionary]) -> String:
 	var timed: Array[Dictionary] = []
 	for reminder: Dictionary in reminders:
@@ -86,7 +84,6 @@ func defer_due(reminders: Array[Dictionary]) -> void:
 			_deferred_due_ids.append(id)
 
 
-# Deferred reminders as they are now; completed or deleted ones are dropped.
 func take_deferred_due() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for id: String in _deferred_due_ids:

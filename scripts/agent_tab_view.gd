@@ -11,8 +11,7 @@ signal codex_trust_review_requested
 signal codex_trust_recheck_requested
 signal agent_executable_path_changed(target: String, path: String)
 
-# AgentIntegrationController.get_settings_snapshot() for the Agent tab.
-var agent_settings: Dictionary = {}
+var agent_settings_snapshot: Dictionary = {}
 var _agent_executable_controls: Dictionary = {}
 
 
@@ -55,7 +54,7 @@ func build(tabs: TabContainer) -> Dictionary:
 	port_spin_box.max_value = AgentIntegrationControllerScript.MAX_PORT
 	port_spin_box.step = 1
 	port_spin_box.value = int(
-		agent_settings.get("port", AgentIntegrationControllerScript.DEFAULT_PORT)
+		agent_settings_snapshot.get("port", AgentIntegrationControllerScript.DEFAULT_PORT)
 	)
 	port_spin_box.custom_minimum_size = Vector2(120, 40)
 	port_spin_box.tooltip_text = "所有 Agent 共用的桌寵本機通訊埠"
@@ -126,8 +125,8 @@ func build(tabs: TabContainer) -> Dictionary:
 	codex_trust_dialog.ok_button_text = "開啟 Codex 信任畫面"
 	codex_trust_dialog.cancel_button_text = "稍後"
 	agent_scroll.add_child(codex_trust_dialog)
-	var channel_states: Dictionary = agent_settings.get("channels", {})
-	var executable_paths: Dictionary = agent_settings.get("executable_paths", {})
+	var channel_states: Dictionary = agent_settings_snapshot.get("channels", {})
+	var executable_paths: Dictionary = agent_settings_snapshot.get("executable_paths", {})
 	var channel_toggles := {}
 	_agent_executable_controls = {}
 	for target_entry: Dictionary in AgentChannelCatalogScript.TARGETS:

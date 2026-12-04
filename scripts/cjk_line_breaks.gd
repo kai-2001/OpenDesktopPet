@@ -1,15 +1,11 @@
 class_name CjkLineBreaks
 extends RefCounted
 
-## Lets Chinese text wrap in exported builds. Exports ship without ICU break
-## data, and Godot then only breaks lines at whitespace, so a sentence with
-## no spaces runs past its label. Zero-width spaces count as whitespace in
-## that fallback and are explicit break opportunities when the data exists,
-## so inserting them between CJK characters wraps the same way in both.
+## Godot exports ship without ICU line-break data and then break lines only at
+## whitespace, so Chinese without spaces never wraps. Zero-width spaces count
+## as whitespace there and are break opportunities when the data exists.
 
 const BREAK := "​"
-# Closing punctuation must not start a line; opening punctuation must not
-# end one. No break is inserted on those sides.
 const NO_LINE_START := "，。、．！？：；）」』】〕〉》”’…—～・,.!?:;)]}%"
 const NO_LINE_END := "（「『【〔〈《“‘([{"
 
@@ -35,8 +31,6 @@ static func _can_break_between(before: String, after: String) -> bool:
 		return false
 	if NO_LINE_START.contains(after) or NO_LINE_END.contains(before):
 		return false
-	# Latin words keep breaking only at spaces; a break is allowed next to any
-	# wide character, as between ideographs or between "Lv.3" and "解鎖".
 	return _is_wide(before) or _is_wide(after)
 
 

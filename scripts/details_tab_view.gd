@@ -1,8 +1,6 @@
 class_name DetailsTabView
 extends RefCounted
 
-# Shared look of the details window tabs. Each tab view builds its controls
-# with these helpers and reports user actions through its own signals.
 
 var theme_mode := "light"
 

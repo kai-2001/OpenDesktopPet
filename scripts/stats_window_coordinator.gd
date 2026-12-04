@@ -17,8 +17,7 @@ signal tab_changed(index: int)
 
 var theme_mode := "light"
 var last_state_message := "尚無紀錄"
-# AgentIntegrationController.get_settings_snapshot() for the Agent tab.
-var agent_settings: Dictionary = {}
+var agent_settings_snapshot: Dictionary = {}
 var autostart_supported := false
 var keep_screen_on := false
 var focus_mode := false
@@ -116,7 +115,7 @@ func build(owner: Node) -> Dictionary:
 	var settings_refs: Dictionary = settings_tab.build(tabs)
 	agent_tab = AgentTabViewScript.new()
 	agent_tab.theme_mode = theme_mode
-	agent_tab.agent_settings = agent_settings
+	agent_tab.agent_settings_snapshot = agent_settings_snapshot
 	var agent_refs: Dictionary = agent_tab.build(tabs)
 	character_tab = CharacterTabViewScript.new()
 	character_tab.theme_mode = theme_mode
@@ -181,8 +180,8 @@ func _apply_tab_button_style(button: Button, selected: bool) -> void:
 
 
 # Godot drops ! " # $ % & ' ( - . when a Windows IME commits them
-# (godotengine/godot#74043), so Chinese input could not type these symbols.
-# Showing the window may create a new native window, so attach on each show.
+# (godotengine/godot#74043). Showing a Godot window may create a new native
+# window, so the repair is attached on each show.
 func _repair_ime_input() -> void:
 	if not is_instance_valid(window) or not window.visible:
 		return

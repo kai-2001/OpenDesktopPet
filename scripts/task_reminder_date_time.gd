@@ -1,8 +1,10 @@
 class_name TaskReminderDateTime
 extends RefCounted
 
-# Dates are "YYYY-MM-DD" and times "HH:MM" in local time. Parsing is lenient
-# because Chinese input methods type full-width digits and separators.
+# Chinese input methods type full-width digits and separators.
+
+enum { TIME_SECTION_HOUR, TIME_SECTION_MINUTE }
+enum { DATE_SECTION_YEAR, DATE_SECTION_MONTH, DATE_SECTION_DAY }
 
 const FULL_WIDTH_DIGITS := "０１２３４５６７８９"
 
@@ -29,7 +31,6 @@ static func parse_time(text: String) -> String:
 	return "%02d:%02d" % [hour, minute]
 
 
-# A month and day without a year use the year of `today`.
 static func parse_date(text: String, today: String) -> String:
 	var value := _to_half_width(text).replace(" ", "")
 	for separator: String in ["/", ".", "年", "月"]:
@@ -57,26 +58,23 @@ static func parse_date(text: String, today: String) -> String:
 	return format_date(year, month, day)
 
 
-# Section 0 is the hour and 1 the minute; each wraps on its own.
 static func step_time(time: String, section: int, delta: int) -> String:
 	var hour := int(time.left(2))
 	var minute := int(time.right(2))
-	if section == 0:
+	if section == TIME_SECTION_HOUR:
 		hour = posmod(hour + delta, 24)
 	else:
 		minute = posmod(minute + delta, 60)
 	return "%02d:%02d" % [hour, minute]
 
 
-# Section 0 is the year, 1 the month and 2 the day. Days move through the
-# calendar; months and years keep the day inside the new month.
 static func step_date(date: String, section: int, delta: int) -> String:
-	if section == 2:
+	if section == DATE_SECTION_DAY:
 		return add_days(date, delta)
 	var year := int(date.left(4))
 	var month := int(date.substr(5, 2))
 	var day := int(date.right(2))
-	if section == 0:
+	if section == DATE_SECTION_YEAR:
 		year += delta
 	else:
 		var months := year * 12 + month - 1 + delta
