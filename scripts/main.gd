@@ -38,7 +38,6 @@ const REMINDERS_TAB_INDEX := 1
 const AGENT_TAB_INDEX := 3
 const DRAG_DISTANCE_THRESHOLD_PX := 1.0
 
-## Raised instead of quitting while AppShell hosts the pet, so the tray stays.
 signal close_requested
 signal exit_requested
 
@@ -73,13 +72,9 @@ var _pet_interaction_polygon := PackedVector2Array()
 var _tray_menu: PopupMenu
 var _today_reminder_ids: Dictionary = {}
 var _agent_controller: AgentIntegrationController
-## Set by AppShell before the pet enters the tree. Unhosted (tests, running
-## main.tscn alone), closing and exiting both quit.
-var hosted := false
-## Said once the pet appears, in place of the usual greeting.
+var hosted_by_app_shell := false
 var startup_notice := ""
 var _agent_settings_panel
-# Tests swap in a recording subclass before the node enters the tree.
 var agent_controller_script: Script = AgentIntegrationControllerScript
 var _update_check_coordinator
 var _reminders_tab_view
@@ -118,9 +113,7 @@ func _ready() -> void:
 		_refresh_interaction_polygon
 	)
 	get_tree().auto_accept_quit = false
-	# PetVisual is ready before this parent node. Keep its first loaded frame
-	# hidden until the native transparent window has been positioned and shaped.
-	pet.visible = false
+	_hide_pet_until_window_is_placed()
 	state.configure_profile(pet.get_character_id())
 	_task_reminder_coordinator = TaskReminderCoordinatorScript.new()
 	_task_reminder_coordinator.initialize()
@@ -201,8 +194,7 @@ func _interrupt_autonomous_action() -> bool:
 
 
 func _notification(what: int) -> void:
-	# AppShell owns the window close request while it hosts the pet.
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and not hosted:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not hosted_by_app_shell:
 		call_deferred("_request_shutdown")
 
 
@@ -223,7 +215,6 @@ func say(text: String, seconds := 6.0, agent_priority := false) -> void:
 	bubble.visible = false
 	bubble_tail.visible = false
 	_refresh_interaction_polygon()
-	# Exported builds cannot wrap Chinese without break hints; see CjkLineBreaks.
 	bubble_label.text = CjkLineBreaksScript.insert_break_opportunities(text)
 	bubble_label.add_theme_font_size_override(
 		"font_size", 20 if text in ["🥕", "💧", "💤", "🪙", "✋"] else 13
@@ -247,9 +238,8 @@ func say(text: String, seconds := 6.0, agent_priority := false) -> void:
 
 
 func _restore_from_system_minimize() -> void:
-	# This borderless desktop pet has no user-facing minimize command. Check on
-	# every rendered frame so short Show Desktop minimize transitions are not
-	# missed between slower timer ticks.
+	# Windows "Show Desktop" minimizes even a borderless top-most window, and
+	# its transition is short enough to slip between slower timer ticks.
 	_window_service.restore_if_minimized()
 
 func _layout_speech_bubble(text: String) -> void:
@@ -266,9 +256,8 @@ func _layout_speech_bubble(text: String) -> void:
 		line_count += maxi(ceili(text_width / TEXT_WIDTH), 1)
 	var bubble_height := clampf(20.0 + line_count * 20.0, 50.0, 120.0)
 	var bubble_left := (280.0 - BUBBLE_WIDTH) / 2.0
-	# Explicit offsets are required here. PanelContainer recalculates `size`
-	# from its original offsets after child layout, which previously stretched
-	# short messages down over the pet.
+	# Godot's PanelContainer recalculates `size` from its original offsets after
+	# child layout, so setting the size alone does not stick.
 	bubble.offset_left = bubble_left
 	bubble.offset_top = BUBBLE_BOTTOM - bubble_height
 	bubble.offset_right = bubble_left + BUBBLE_WIDTH
@@ -281,14 +270,8 @@ func _layout_speech_bubble(text: String) -> void:
 
 
 func _finish_window_setup() -> void:
-	# With the native extension, rendering remains a whole transparent rectangle
-	# and mouse input alone is toggled as the pointer enters or leaves the pet.
-	# Without it, the polygon fallback clips rendering to the hit region.
-	# Native mode also sizes the window once for every action, before the pet
-	# is shown, because runtime resizes can flash a blank frame.
 	if _window_service.enable_native_click_through():
-		pet.fixed_window_resizing.connect(_hide_window_while_resizing)
-		pet.use_fixed_window(true)
+		_reserve_one_window_size_for_every_action()
 	_place_bottom_right()
 	_apply_interaction_polygon(pet.get_interaction_polygon())
 	# Give Windows one compositor frame to apply the final position and native
@@ -297,6 +280,12 @@ func _finish_window_setup() -> void:
 	pet.visible = true
 	_show_startup_message()
 	_refresh_task_reminder_badge(true)
+
+
+# Resizing a layered Windows window at runtime can flash a blank frame.
+func _reserve_one_window_size_for_every_action() -> void:
+	pet.fixed_window_resizing.connect(_hide_window_while_resizing)
+	pet.use_fixed_window(true)
 
 
 func _hide_window_while_resizing() -> void:
@@ -377,15 +366,18 @@ func _connect_signals() -> void:
 	state.sleep_ended.connect(pet.stop_sleep_effect)
 	pet.interaction_region_changed.connect(_apply_interaction_polygon)
 	state.wish_started.connect(_show_wish_notice)
-	# PetState becomes ready before its parent, so its first `changed` signal is
-	# emitted before this node can connect. Ask it for a complete snapshot here
-	# instead of passing the raw dictionary, which does not contain `wish_text`.
+	_catch_up_with_state()
+
+
+func _catch_up_with_state() -> void:
 	var snapshot: Dictionary = state.get_snapshot()
 	_refresh_ui(snapshot)
-	var active_wish := String(snapshot.get("wish_action", ""))
-	if not active_wish.is_empty() \
-			and int(snapshot.get("wish_expires_at", 0)) > int(Time.get_unix_time_from_system()):
-		call_deferred("_show_wish_notice", active_wish)
+	if bool(snapshot.get("has_active_wish", false)):
+		call_deferred("_show_wish_notice", String(snapshot.wish_action))
+
+
+func _hide_pet_until_window_is_placed() -> void:
+	pet.visible = false
 
 
 func _on_action_requested(action: String, _request_id: int) -> void:
@@ -447,8 +439,6 @@ func _enqueue_agent_status(
 		pet.play_action(_resolve_reaction_action(reaction_action))
 
 
-## Codex pets have dedicated reaction rows; other character packs keep the
-## original pet / idle reactions.
 func _resolve_reaction_action(reaction_action: String) -> String:
 	if pet.has_action(reaction_action):
 		return reaction_action
@@ -506,7 +496,6 @@ func _on_reminders_due(reminders: Array[Dictionary]) -> void:
 	_refresh_task_reminder_badge(true)
 	if _task_reminder_presentation == null:
 		return
-	# An Agent notification owns the bubble; say these once it closes.
 	if _agent_notification_active:
 		_task_reminder_presentation.defer_due(reminders)
 		return
@@ -541,13 +530,16 @@ func _position_task_reminder_badge() -> void:
 		return
 	if _task_reminder_presentation == null:
 		return
-	# badge_position works in window coordinates; the badge is a child of this
-	# canvas, which is offset inside a window sized for every action.
-	task_reminder_badge.position = _task_reminder_presentation.badge_position(
+	var badge_position_in_window: Vector2 = _task_reminder_presentation.badge_position(
 		pet.get_visual_bounds_in_canvas(),
 		get_viewport_rect().size,
 		task_reminder_badge.size
-	) - position
+	)
+	task_reminder_badge.position = _window_to_canvas(badge_position_in_window)
+
+
+func _window_to_canvas(point_in_window: Vector2) -> Vector2:
+	return point_in_window - position
 
 
 func _open_task_reminders_from_badge() -> void:
@@ -598,8 +590,6 @@ func _show_context_menu(at: Vector2i) -> void:
 	context_menu.popup()
 
 
-## The tray menu holds the pet's actions; AppShell owns the tray icon and
-## points it at this menu while the pet is open.
 func _setup_tray_menu() -> void:
 	if not _window_service.has_status_indicator():
 		return
@@ -680,13 +670,17 @@ func _refresh_reminder_menus() -> void:
 		_rebuild_action_menu(_tray_menu)
 
 
+func _level_text(snapshot: Dictionary) -> String:
+	return "Lv.%d  ·  %d 金幣  ·  XP %d/%d" % [
+		snapshot.level, snapshot.coins, snapshot.xp, snapshot.xp_to_next_level
+	]
+
+
 func _set_action_menu_level(menu: PopupMenu) -> void:
 	if not is_instance_valid(menu) or menu.item_count == 0:
 		return
 	var snapshot: Dictionary = state.get_snapshot()
-	menu.set_item_text(0, "Lv.%d  ·  %d 金幣  ·  XP %d/%d" % [
-		snapshot.level, snapshot.coins, snapshot.xp, snapshot.level * 20
-	])
+	menu.set_item_text(0, _level_text(snapshot))
 
 
 func _single_click_reaction() -> void:
@@ -799,12 +793,7 @@ func _apply_character_without_restart(character_id: String, is_reload: bool) -> 
 		_character_tab.set_feedback("角色載入失敗，已恢復原本角色。")
 		_refresh_interaction_polygon()
 		return false
-	_known_unlocked_actions.clear()
-	_unlock_tracking_ready = false
-	# configure_profile() emits changed immediately. Reset tracking first so
-	# actions already unlocked in the newly selected profile establish the
-	# baseline instead of being mistaken for fresh unlocks.
-	state.configure_profile(character_id)
+	_load_profile_without_celebrating_its_unlocks(character_id)
 	_refresh_json_driven_ui()
 	_refresh_ui(state.get_snapshot())
 	_refresh_interaction_polygon()
@@ -817,14 +806,22 @@ func _apply_character_without_restart(character_id: String, is_reload: bool) -> 
 	return true
 
 
+func _load_profile_without_celebrating_its_unlocks(character_id: String) -> void:
+	_known_unlocked_actions.clear()
+	_unlock_tracking_ready = false
+	state.configure_profile(character_id)
+
+
 func _reposition_after_character_switch(expected_character_id: String) -> void:
-	# Character frames can resize the native transparent window. Wait until that
-	# geometry is committed, then place the newly loaded character independently
-	# of the previous character's sprite bounds and offsets.
+	# The native window applies a resize asynchronously; wait for the new size.
 	await get_tree().process_frame
 	if pet.get_character_id() != expected_character_id:
 		return
 	_place_bottom_right()
+
+
+func _pet_canvas_screen_position() -> Vector2i:
+	return _window_service.window_position() + Vector2i(position.round())
 
 
 func _refresh_json_driven_ui() -> void:
@@ -864,9 +861,7 @@ func _show_stats_window(
 		return
 	_build_stats_window()
 	_refresh_ui(state.get_snapshot())
-	# Place beside the pet's base canvas rather than the native window, which
-	# may be larger and offset so it never resizes during actions.
-	var pet_position: Vector2i = _window_service.window_position() + Vector2i(position.round())
+	var pet_position: Vector2i = _pet_canvas_screen_position()
 	var pet_size := Vector2i(
 		int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 		int(ProjectSettings.get_setting("display/window/size/viewport_height"))
@@ -969,7 +964,7 @@ func _rebuild_stats_window_after_theme_change(
 func _request_shutdown() -> void:
 	if _shutting_down:
 		return
-	if hosted:
+	if hosted_by_app_shell:
 		exit_requested.emit()
 		return
 	_prepare_shutdown()
@@ -979,13 +974,12 @@ func _request_shutdown() -> void:
 func _request_close() -> void:
 	if _shutting_down:
 		return
-	if hosted:
+	if hosted_by_app_shell:
 		close_requested.emit()
 		return
 	_request_shutdown()
 
 
-## Saves and stops everything the pet runs, before it is freed or the app quits.
 func prepare_shutdown() -> void:
 	_prepare_shutdown()
 
@@ -1031,15 +1025,12 @@ func _refresh_ui(snapshot: Dictionary) -> void:
 	pet.set_visual_size(current_visual_scale)
 	_settings_tab.refresh_visual_scale(current_visual_scale)
 	_update_unlock_tracking()
-	var level_text := "Lv.%d  ·  %d 金幣  ·  XP %d/%d" % [
-		snapshot.level, snapshot.coins, snapshot.xp, snapshot.level * 20
-	]
+	var level_text := _level_text(snapshot)
 	_status_tab.refresh(snapshot, level_text)
 	if context_menu.item_count > 0:
 		context_menu.set_item_text(0, level_text)
 	if is_instance_valid(_tray_menu) and _tray_menu.item_count > 0:
 		_tray_menu.set_item_text(0, level_text)
-	# Prices switch to the free emergency ration when the pet would be stuck.
 	_apply_care_menu_labels()
 
 
@@ -1128,7 +1119,6 @@ func _place_bottom_right() -> void:
 	))
 
 
-## Brings a lost pet back to the bottom-right corner of its screen.
 func recover_pet() -> void:
 	_input_controller.cancel()
 	_gameplay_coordinator.cancel_autonomous_action()
@@ -1152,11 +1142,10 @@ func _clamp_window_position(requested: Vector2i) -> Vector2i:
 	)
 
 
-## Speech keeps distance-field glyphs for its fuller, tighter strokes. The
-## details window draws regular glyphs instead: building distance fields for
-## its hundreds of Chinese characters stalled the first open for seconds,
-## while a speech line only ever adds a few new characters. System fonts that
-## fill in the Chinese glyphs inherit the setting from this font.
+## Godot builds a distance field per glyph on first use, which stalled the
+## details window for seconds over its hundreds of Chinese characters, so only
+## speech (a few new glyphs per line) gets distance-field rendering. System
+## fallback fonts inherit the setting from this font.
 func _apply_speech_font() -> void:
 	var base_font := bubble_label.get_theme_font("font") as FontFile
 	if base_font == null:

@@ -830,6 +830,7 @@ func get_snapshot() -> Dictionary:
 	snapshot.wish_text = wish_text()
 	snapshot.has_active_wish = has_active_wish()
 	snapshot.lowest_need = _lowest_need()
+	snapshot.xp_to_next_level = _xp_to_next_level()
 	snapshot.auto_feeder_unlocked = is_auto_feeder_unlocked()
 	snapshot.auto_feeder_paused = is_auto_feeder_paused()
 

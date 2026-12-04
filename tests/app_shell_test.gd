@@ -26,7 +26,7 @@ func _run() -> void:
 		_finish()
 		return
 	var first_pet: Node = shell.pet
-	_assert_true(first_pet.hosted, "the shell hosts the pet")
+	_assert_true(first_pet.hosted_by_app_shell, "the shell hosts the pet")
 	_assert_tray_points_at(shell, first_pet.get_tray_menu(), "the tray uses the pet's menu while it is open")
 
 	# Closing saves progress and frees the pet; the tray stays.

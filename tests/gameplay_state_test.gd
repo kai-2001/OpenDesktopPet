@@ -355,6 +355,10 @@ func _test_companion_and_progression_rules(state: Node) -> void:
 	state._add_xp(40 + 60)
 	_assert_equal(state.data.level, 4, "a large XP gain can level up more than once")
 	_assert_equal(state.data.affection, 3, "every gained level grants its own affection")
+	_assert_equal(
+		state.get_snapshot().xp_to_next_level, 80,
+		"the snapshot reports the XP the current level needs"
+	)
 
 	state.data.mood = 50.0
 	state.data.xp = 0
