@@ -13,6 +13,7 @@ signal action_result_available(request_id: int)
 signal sleep_started
 signal sleep_ended(reason: String)
 
+const SECONDS_PER_DAY := 86400.0
 const DEFAULT_SAVE_PATH := "user://profiles/default/save_v2.json"
 const SAVE_VERSION := 2
 const DECAY_INTERVAL_SECONDS := 600
@@ -23,14 +24,40 @@ const FIRST_WISH_MIN_SECONDS := 30
 const FIRST_WISH_MAX_SECONDS := 60
 const WISH_MIN_SECONDS := 1200
 const WISH_MAX_SECONDS := 2400
+const MAX_DECAY_CATCH_UP_INTERVALS := 48
+const HUNGER_DECAY_PER_INTERVAL := 0.36
+const THIRST_DECAY_PER_INTERVAL := 0.75
+const ENERGY_DECAY_PER_INTERVAL := 0.6
+const CRITICAL_NEED_BELOW := 20.0
+const POOR_NEED_BELOW := 50.0
+const MOOD_DECAY_WHEN_CRITICAL := 1.0
+const MOOD_DECAY_WHEN_POOR := 0.5
+const STAT_MAX := 100.0
+const AFFECTION_MAX := 100
+const XP_PER_LEVEL_STEP := 20
+const LEVEL_UP_MOOD := 12.0
+const PET_REWARD_MOOD := 10.0
+const PET_COOLDOWN_MOOD := 1.0
+const CARE_MOOD := 3.0
+const CARE_XP := 1
 const SLEEP_RECOVERY_INTERVAL_SECONDS := 3.0
 const SLEEP_ENERGY_PER_TICK := 2.0
+const SLEEP_XP_REQUIRES_ENERGY_BELOW := 70.0
 const FEED_COST := 3
 const WATER_COST := 1
-const WORK_MIN_ENERGY := 20.0
-const WORK_MIN_HUNGER := 10.0
-const WORK_MIN_THIRST := 15.0
-# 緊急配給只補到剛好能工作的程度，避免沒錢又不能工作而卡死。
+const FEED_AMOUNT := 20.0
+const WATER_AMOUNT := 25.0
+const WORK_ENERGY_COST := 20.0
+const WORK_HUNGER_COST := 10.0
+const WORK_THIRST_COST := 15.0
+const WORK_MIN_ENERGY := WORK_ENERGY_COST
+const WORK_MIN_HUNGER := WORK_HUNGER_COST
+const WORK_MIN_THIRST := WORK_THIRST_COST
+const WORK_XP := 5
+const WORK_MIN_COINS := 8
+const WORK_MAX_COINS := 12
+const WORK_EFFICIENCY_ENERGY_WEIGHT := 0.6
+const WORK_EFFICIENCY_MOOD_WEIGHT := 0.4
 const EMERGENCY_HUNGER := 20.0
 const EMERGENCY_THIRST := 25.0
 const AUTO_FEEDER_PRICE := 500
@@ -38,17 +65,23 @@ const AUTO_FEEDER_REQUIRED_AFFECTION := 100
 const AUTO_FEEDER_TRIGGER_BELOW := 50.0
 const AUTO_FEEDER_CARE_COST := 1
 const AUTO_FEEDER_COIN_RESERVE := 5
+const AUTO_FEEDER_CARE_ORDER := ["thirst", "hunger", "energy"]
 const WISH_FOR_NEED := {"hunger": "feed", "thirst": "water", "energy": "sleep"}
-# 願望出現門檻：吃或喝一次剛好能補滿的數值（100 − 一次補充量）。
-const FEED_AMOUNT := 20.0
-const WATER_AMOUNT := 25.0
-const FEED_WISH_BELOW := 100.0 - FEED_AMOUNT
-const WATER_WISH_BELOW := 100.0 - WATER_AMOUNT
-const AUTO_FEEDER_TOOLTIP := (
-	"自動餵食器\n"
-	+ "數值低於 50 且一段時間未照顧時，自動花 1 枚金幣補滿飽食或水分，體力不足則進入睡眠。\n"
-	+ "金幣剩 5 枚時暫停，不增加心情和 XP。"
-)
+const WISH_ACTIONS := ["feed", "water", "pet", "sleep", "work"]
+const WISH_COMPLETE_MOOD := 25.0
+const WISH_COMPLETE_XP := 2
+const FEED_WISH_BELOW := STAT_MAX - FEED_AMOUNT
+const WATER_WISH_BELOW := STAT_MAX - WATER_AMOUNT
+const SLEEP_WISH_BELOW := 70.0
+const WORK_WISH_MIN_ENERGY := 40.0
+const WORK_WISH_MIN_HUNGER := 20.0
+const WORK_WISH_MIN_THIRST := 30.0
+const DRINK_OR_EAT_WISH_CANCEL_ABOVE := 92.0
+const FEED_WISH_BASE_WEIGHT := 15
+const WATER_WISH_BASE_WEIGHT := 15
+const SLEEP_WISH_BASE_WEIGHT := 12
+const PET_WISH_BASE_WEIGHT := 12
+const WORK_WISH_WEIGHT := 12
 
 const DEFAULT_DATA := {
 	"save_version": SAVE_VERSION,
@@ -61,20 +94,16 @@ const DEFAULT_DATA := {
 	"xp": 0,
 	"care": 0,
 	"affection": 0,
-	# 陪伴紀錄，每個角色分別保存。
 	"last_companion_date": "",
 	"companion_streak": 0,
 	"total_companion_days": 0,
 	"longest_companion_streak": 0,
-	# 舊版的親密自然累積進度，已不再使用；保留欄位讓舊存檔讀寫一致。
-	"bond_progress": 0.0,
 	"last_seen": 0,
 	"last_decay_at": 0,
 	"wish_action": "",
 	"wish_expires_at": 0,
 	"next_wish_at": 0,
 	"wish_intro_seen": false,
-	# 最後一次因完成願望獲得親密的本地日期；每天最多 +1。
 	"last_wish_affection_date": "",
 	"wish_notice_version": 0,
 	"last_pet_reward_at": 0,
@@ -98,10 +127,8 @@ var _sleep_accumulator := 0.0
 var _sleep_energy_before := 0.0
 var _sleep_recovered := 0.0
 var _sleep_is_auto := false
-# 專注模式時由 main 設為 true：自動餵食器只補數值、不播動畫，也不自動睡覺。
-var auto_care_quiet := false
-# 上一次檢查時已低於門檻、尚未被照顧的數值；連續兩次檢查都低於門檻才處理。
-var _auto_feeder_pending := {"hunger": false, "thirst": false, "energy": false}
+var focus_mode := false
+var _need_was_low_at_last_check := {"hunger": false, "thirst": false, "energy": false}
 var _auto_feeder_paused_notified := false
 
 
@@ -137,16 +164,16 @@ func _initialize_if_needed() -> void:
 	_initialized = true
 	load_state()
 
-	# Offline time is frozen by design: needs and bond progress resume from the
-	# saved values instead of simulating intervals while the app was closed.
-	data.last_decay_at = _now()
-
-	# 啟動程式或切換角色時，記錄今天的陪伴。
+	_freeze_time_while_closed()
 	_update_companion_record()
 
 	_ensure_wish_schedule()
 	save_state()
 	emit_changed()
+
+
+func _freeze_time_while_closed() -> void:
+	data.last_decay_at = _now()
 
 
 func _process(delta: float) -> void:
@@ -169,15 +196,13 @@ func _process(delta: float) -> void:
 		)
 		changed_by_companion = _update_companion_record()
 
-	var changed_by_decay := _apply_elapsed_decay(_now(), 48)
+	var changed_by_decay := _apply_elapsed_decay(_now(), MAX_DECAY_CATCH_UP_INTERVALS)
 
 	_update_wish()
 
-	# 只有數值衰減或陪伴日期真的改變時才存檔。
 	if changed_by_decay or changed_by_companion:
 		_commit()
 
-	# 自動餵食器跟自然衰減同一個節奏，每 10 分鐘檢查一次。
 	if changed_by_decay:
 		_run_auto_feeder()
 
@@ -194,11 +219,11 @@ func pet() -> void:
 	var rewarded := now >= int(data.last_pet_reward_at) + PET_REWARD_COOLDOWN_SECONDS
 	if rewarded:
 		data.last_pet_reward_at = now
-		data.mood = _limit(data.mood + 10.0)
+		data.mood = _limit(data.mood + PET_REWARD_MOOD)
 		data.care += 1
-		_add_xp(1)
+		_add_xp(CARE_XP)
 	else:
-		data.mood = _limit(data.mood + 1.0)
+		data.mood = _limit(data.mood + PET_COOLDOWN_MOOD)
 	var message := "嘿嘿！再摸一下！" if rewarded else "很舒服，不過先讓我休息一下～"
 	message += _complete_wish("pet")
 	_finish_action("pet_rewarded" if rewarded else "pet_cooldown", message)
@@ -209,7 +234,7 @@ func feed() -> void:
 		_request_message("action_busy", "先等目前的動作完成～")
 		return
 
-	if data.hunger >= 100.0:
+	if data.hunger >= STAT_MAX:
 		_request_message("feed_full", "肚子已經很飽了，晚點再吃吧。")
 		return
 
@@ -229,7 +254,7 @@ func feed() -> void:
 		_abort_action("feed_failed", "餵食動畫無法播放，沒有扣除金幣。")
 		return
 
-	_auto_feeder_pending.hunger = false
+	_need_was_low_at_last_check.hunger = false
 	if emergency:
 		data.hunger = maxf(float(data.hunger), EMERGENCY_HUNGER)
 		_finish_action("feed_emergency", "肚子好餓……先吃點簡單的，吃完就能去工作了。")
@@ -237,10 +262,10 @@ func feed() -> void:
 
 	data.coins -= FEED_COST
 	data.hunger = _limit(float(data.hunger) + FEED_AMOUNT)
-	data.mood = _limit(float(data.mood) + 3.0)
+	data.mood = _limit(float(data.mood) + CARE_MOOD)
 	data.care += 1
 
-	_add_xp(1)
+	_add_xp(CARE_XP)
 
 	_finish_action(
 		"feed_complete",
@@ -254,7 +279,7 @@ func water() -> void:
 		_request_message("action_busy", "先等目前的動作完成～")
 		return
 
-	if data.thirst >= 100.0:
+	if data.thirst >= STAT_MAX:
 		_request_message("water_full", "現在不渴，晚點再喝吧。")
 		return
 
@@ -274,7 +299,7 @@ func water() -> void:
 		_abort_action("water_failed", "喝水動畫無法播放，沒有扣除金幣。")
 		return
 
-	_auto_feeder_pending.thirst = false
+	_need_was_low_at_last_check.thirst = false
 	if emergency:
 		data.thirst = maxf(float(data.thirst), EMERGENCY_THIRST)
 		_finish_action("water_emergency", "好渴……先喝點水，喝完就能去工作了。")
@@ -282,10 +307,10 @@ func water() -> void:
 
 	data.coins -= WATER_COST
 	data.thirst = _limit(float(data.thirst) + WATER_AMOUNT)
-	data.mood = _limit(float(data.mood) + 3.0)
+	data.mood = _limit(float(data.mood) + CARE_MOOD)
 	data.care += 1
 
-	_add_xp(1)
+	_add_xp(CARE_XP)
 
 	_finish_action(
 		"water_complete",
@@ -302,8 +327,8 @@ func sleep() -> void:
 	if not played:
 		_abort_action("sleep_failed", "睡覺動畫無法播放。")
 		return
-	_auto_feeder_pending.energy = false
-	if float(data.energy) >= 100.0:
+	_need_was_low_at_last_check.energy = false
+	if float(data.energy) >= STAT_MAX:
 		_finish_action(
 			"sleep_full",
 			"雖然很有精神，還是舒服地瞇了一會。" + _complete_wish("sleep")
@@ -370,7 +395,7 @@ func _process_sleep(delta: float) -> void:
 	data.energy = _limit(before + SLEEP_ENERGY_PER_TICK)
 	_sleep_recovered += float(data.energy) - before
 	emit_changed()
-	if float(data.energy) >= 100.0:
+	if float(data.energy) >= STAT_MAX:
 		_end_sleep("natural")
 
 
@@ -392,13 +417,11 @@ func _end_sleep(reason: String) -> void:
 	var automatic := _sleep_is_auto
 	_sleep_is_auto = false
 	if natural and automatic:
-		# 自動照顧只恢復數值，不給心情、XP，也不代替玩家完成願望。
 		_request_message("sleep_recovered", "睡飽了，精神完全恢復！")
 	elif natural:
-		data.mood = _limit(float(data.mood) + 3.0)
-		# Only a real rest earns XP, not topping up an almost-full energy bar.
-		if _sleep_energy_before < 70.0:
-			_add_xp(1)
+		data.mood = _limit(float(data.mood) + CARE_MOOD)
+		if _sleep_energy_before < SLEEP_XP_REQUIRES_ENERGY_BELOW:
+			_add_xp(CARE_XP)
 		_request_message(
 			"sleep_recovered",
 			"睡飽了，精神完全恢復！" + _complete_wish("sleep")
@@ -415,12 +438,12 @@ func _end_sleep(reason: String) -> void:
 func _apply_work_result() -> int:
 	var coin_reward := _work_coin_reward()
 
-	data.energy = _limit(float(data.energy) - 20.0)
-	data.hunger = _limit(float(data.hunger) - 10.0)
-	data.thirst = _limit(float(data.thirst) - 15.0)
+	data.energy = _limit(float(data.energy) - WORK_ENERGY_COST)
+	data.hunger = _limit(float(data.hunger) - WORK_HUNGER_COST)
+	data.thirst = _limit(float(data.thirst) - WORK_THIRST_COST)
 	data.coins += coin_reward
 
-	_add_xp(5)
+	_add_xp(WORK_XP)
 
 	return coin_reward
 
@@ -433,7 +456,6 @@ func is_sleeping() -> bool:
 	return _sleeping
 
 
-## 沒錢買、而且低到不能工作時，手動餵食或喝水免費，避免卡死。
 func is_emergency_ration_available(action: String) -> bool:
 	match action:
 		"feed":
@@ -443,7 +465,6 @@ func is_emergency_ration_available(action: String) -> bool:
 	return false
 
 
-## 選單與面板共用的價格說明，價格只在這裡定義一次。
 func care_cost_text(action: String) -> String:
 	match action:
 		"feed":
@@ -457,6 +478,17 @@ func care_cost_text(action: String) -> String:
 		"work":
 			return "賺取金幣"
 	return ""
+
+
+static func auto_feeder_tooltip() -> String:
+	return (
+		"自動餵食器
+"
+		+ "數值低於 %d 且一段時間未照顧時，自動花 %d 枚金幣補滿飽食或水分，體力不足則進入睡眠。
+"
+		% [int(AUTO_FEEDER_TRIGGER_BELOW), AUTO_FEEDER_CARE_COST]
+		+ "金幣剩 %d 枚時暫停，不增加心情和 XP。" % AUTO_FEEDER_COIN_RESERVE
+	)
 
 
 func is_auto_feeder_unlocked() -> bool:
@@ -484,8 +516,8 @@ func set_auto_feeder_enabled(value: bool) -> void:
 	if not bool(data.auto_feeder_owned) or bool(data.auto_feeder_enabled) == value:
 		return
 	data.auto_feeder_enabled = value
-	for need: String in _auto_feeder_pending:
-		_auto_feeder_pending[need] = false
+	for need: String in _need_was_low_at_last_check:
+		_need_was_low_at_last_check[need] = false
 	_commit()
 
 
@@ -498,61 +530,67 @@ func is_auto_feeder_paused() -> bool:
 		and int(data.coins) - AUTO_FEEDER_CARE_COST < AUTO_FEEDER_COIN_RESERVE
 
 
-## 每 10 分鐘檢查一次。某項第一次低於門檻只先記下；下一次檢查時仍低於門檻、
-## 中間也沒有手動照顧，才自動處理。同時到期的項目依水分、飽食、體力的順序
-## 連續處理，前一個動畫播完才做下一個；睡覺放在最後。
 func _run_auto_feeder() -> void:
 	if not is_auto_feeder_active() or _sleeping or _action_busy:
 		return
 	if not is_auto_feeder_paused():
 		_auto_feeder_paused_notified = false
-	var due: Array[String] = []
-	for need: String in ["thirst", "hunger", "energy"]:
-		if float(data[need]) >= AUTO_FEEDER_TRIGGER_BELOW:
-			_auto_feeder_pending[need] = false
-		elif bool(_auto_feeder_pending[need]):
-			due.append(need)
-		else:
-			_auto_feeder_pending[need] = true
-	for need: String in due:
-		# 前一個動畫播放期間玩家可能已經手動照顧，或開始了別的動作。
-		if not bool(_auto_feeder_pending[need]) \
-				or float(data[need]) >= AUTO_FEEDER_TRIGGER_BELOW:
+	for need: String in _needs_low_for_two_checks():
+		if not _still_needs_auto_care(need):
 			continue
 		if _sleeping or _action_busy:
 			return
-		# 願望是玩家的任務：有對應的願望時先不處理，留給玩家完成；
-		# 記號保留，願望結束後的下一次檢查再補。
-		if has_active_wish() and String(data.wish_action) == WISH_FOR_NEED[need]:
+		if _is_left_for_player_wish(need):
 			continue
 		if need == "energy":
-			# 睡覺會播放睡眠動畫，專注模式時延到關閉後再處理。
-			if auto_care_quiet:
+			if focus_mode:
 				continue
 			await _auto_sleep()
 			return
 		if is_auto_feeder_paused():
-			# 只暫停花錢的餵食和喝水；睡覺不花錢，仍要繼續處理體力。
-			if not _auto_feeder_paused_notified:
-				_auto_feeder_paused_notified = true
-				_request_message("auto_feeder_paused", "金幣不夠了，自動餵食器先休息囉。")
-				emit_changed()
+			_notify_auto_feeder_paused_once()
 			continue
-		if auto_care_quiet:
+		if focus_mode:
 			_apply_auto_refill(need)
 			continue
-		if not await _auto_refill(need):
+		if not await _try_auto_refill(need):
 			return
 
 
-## 回傳是否成功；桌寵正在忙而無法播放時回傳 false。
-func _auto_refill(need: String) -> bool:
+func _needs_low_for_two_checks() -> Array[String]:
+	var due: Array[String] = []
+	for need: String in AUTO_FEEDER_CARE_ORDER:
+		if float(data[need]) >= AUTO_FEEDER_TRIGGER_BELOW:
+			_need_was_low_at_last_check[need] = false
+		elif bool(_need_was_low_at_last_check[need]):
+			due.append(need)
+		else:
+			_need_was_low_at_last_check[need] = true
+	return due
+
+
+func _still_needs_auto_care(need: String) -> bool:
+	return bool(_need_was_low_at_last_check[need]) 		and float(data[need]) < AUTO_FEEDER_TRIGGER_BELOW
+
+
+func _is_left_for_player_wish(need: String) -> bool:
+	return has_active_wish() and String(data.wish_action) == WISH_FOR_NEED[need]
+
+
+func _notify_auto_feeder_paused_once() -> void:
+	if _auto_feeder_paused_notified:
+		return
+	_auto_feeder_paused_notified = true
+	_request_message("auto_feeder_paused", "金幣不夠了，自動餵食器先休息囉。")
+	emit_changed()
+
+
+func _try_auto_refill(need: String) -> bool:
 	var request_id := _begin_action("eat" if need == "hunger" else "drink")
 	if request_id <= 0:
 		return false
 	var played: bool = await _wait_for_action_result(request_id)
 	if not played:
-		# 不扣金幣，保留記錄，下一次檢查再試。
 		_action_busy = false
 		emit_changed()
 		return false
@@ -562,8 +600,8 @@ func _auto_refill(need: String) -> bool:
 
 func _apply_auto_refill(need: String) -> void:
 	data.coins -= AUTO_FEEDER_CARE_COST
-	data[need] = 100.0
-	_auto_feeder_pending[need] = false
+	data[need] = STAT_MAX
+	_need_was_low_at_last_check[need] = false
 	if need == "hunger":
 		_finish_action("auto_feeder_feed", "自動餵食器送來了食物，吃飽了！")
 	else:
@@ -579,7 +617,7 @@ func _auto_sleep() -> void:
 		_action_busy = false
 		emit_changed()
 		return
-	_auto_feeder_pending.energy = false
+	_need_was_low_at_last_check.energy = false
 	_request_message("auto_feeder_sleep", "體力不足，自動餵食器讓它進入睡眠。")
 	_start_sleep_recovery(true)
 
@@ -655,26 +693,20 @@ func _request_message(key: String, fallback: String) -> void:
 func _complete_wish(action: String) -> String:
 	if String(data.wish_action) != action or not has_active_wish():
 		return ""
-	data.wish_action = ""
-	data.wish_expires_at = 0
-	data.next_wish_at = _now() + randi_range(WISH_MIN_SECONDS, WISH_MAX_SECONDS)
-	# Wishes are the main way to restore mood.
-	data.mood = _limit(data.mood + 25.0)
-	_add_xp(2)
+	_end_wish(_now())
+	data.mood = _limit(data.mood + WISH_COMPLETE_MOOD)
+	_add_xp(WISH_COMPLETE_XP)
 	if _grant_daily_wish_affection():
 		return "\n願望完成！心情大幅提升，親密度和 XP 也增加了。"
 	return "\n願望完成！心情大幅提升，XP 也增加了。"
 
 
-# Wishes are the game's only quests, so the first one completed each local day
-# also grants affection. Later wishes that day only refill mood and XP, which
-# keeps affection a long-term value.
 func _grant_daily_wish_affection() -> bool:
 	var today := clock.local_date()
-	var today_number := _date_to_day_number(today)
-	var last_number := _date_to_day_number(String(data.last_wish_affection_date))
-	# A clock set back to an earlier day must not grant a second reward.
-	if today_number < 0 or (last_number >= 0 and today_number <= last_number):
+	var last_date := String(data.last_wish_affection_date)
+	if not _is_valid_date(today):
+		return false
+	if _is_valid_date(last_date) and _days_between(last_date, today) <= 0:
 		return false
 	data.last_wish_affection_date = today
 	_add_affection(1)
@@ -684,16 +716,8 @@ func _grant_daily_wish_affection() -> bool:
 func _update_wish() -> void:
 	var now := _now()
 	if not String(data.wish_action).is_empty():
-		if not _wish_is_sensible(String(data.wish_action)):
-			data.wish_action = ""
-			data.wish_expires_at = 0
-			data.next_wish_at = now + randi_range(WISH_MIN_SECONDS, WISH_MAX_SECONDS)
-			_commit()
-			return
-		if not has_active_wish(now):
-			data.wish_action = ""
-			data.wish_expires_at = 0
-			data.next_wish_at = now + randi_range(WISH_MIN_SECONDS, WISH_MAX_SECONDS)
+		if not _wish_is_sensible(String(data.wish_action)) or not has_active_wish(now):
+			_end_wish(now)
 			_commit()
 		return
 	if now < int(data.next_wish_at):
@@ -704,6 +728,12 @@ func _update_wish() -> void:
 	data.wish_intro_seen = true
 	wish_started.emit(action)
 	_commit()
+
+
+func _end_wish(now: int) -> void:
+	data.wish_action = ""
+	data.wish_expires_at = 0
+	data.next_wish_at = now + randi_range(WISH_MIN_SECONDS, WISH_MAX_SECONDS)
 
 
 func _choose_wish() -> String:
@@ -720,27 +750,38 @@ func _choose_wish() -> String:
 	return "pet"
 
 
-## 可能出現的願望與權重；數值越低，對應願望越容易出現。
 func _wish_candidates() -> Array[Dictionary]:
 	var weighted: Array[Dictionary] = []
 	if data.hunger <= FEED_WISH_BELOW:
-		weighted.append({"action": "feed", "weight": 15 + int(FEED_WISH_BELOW - data.hunger)})
+		weighted.append({
+			"action": "feed",
+			"weight": FEED_WISH_BASE_WEIGHT + int(FEED_WISH_BELOW - data.hunger),
+		})
 	if data.thirst <= WATER_WISH_BELOW:
-		weighted.append({"action": "water", "weight": 15 + int(WATER_WISH_BELOW - data.thirst)})
-	if data.energy <= 70.0:
-		weighted.append({"action": "sleep", "weight": 12 + int(70.0 - data.energy)})
-	weighted.append({"action": "pet", "weight": 12 + int(100.0 - data.mood)})
-	if data.energy >= 40.0 and data.hunger >= 20.0 and data.thirst >= 30.0:
-		weighted.append({"action": "work", "weight": 12})
+		weighted.append({
+			"action": "water",
+			"weight": WATER_WISH_BASE_WEIGHT + int(WATER_WISH_BELOW - data.thirst),
+		})
+	if data.energy <= SLEEP_WISH_BELOW:
+		weighted.append({
+			"action": "sleep",
+			"weight": SLEEP_WISH_BASE_WEIGHT + int(SLEEP_WISH_BELOW - data.energy),
+		})
+	weighted.append({
+		"action": "pet",
+		"weight": PET_WISH_BASE_WEIGHT + int(STAT_MAX - data.mood),
+	})
+	if data.energy >= WORK_WISH_MIN_ENERGY 			and data.hunger >= WORK_WISH_MIN_HUNGER 			and data.thirst >= WORK_WISH_MIN_THIRST:
+		weighted.append({"action": "work", "weight": WORK_WISH_WEIGHT})
 	return weighted
 
 
 func _wish_is_sensible(action: String) -> bool:
 	match action:
 		"feed":
-			return data.hunger <= 92.0
+			return data.hunger <= DRINK_OR_EAT_WISH_CANCEL_ABOVE
 		"water":
-			return data.thirst <= 92.0
+			return data.thirst <= DRINK_OR_EAT_WISH_CANCEL_ABOVE
 		"sleep":
 			return true
 		"work":
@@ -788,10 +829,7 @@ func get_snapshot() -> Dictionary:
 
 	snapshot.wish_text = wish_text()
 	snapshot.has_active_wish = has_active_wish()
-
-	# 提供給詳細面板與未來自主動畫使用。
 	snapshot.lowest_need = _lowest_need()
-	snapshot.condition_tier = _condition_tier()
 	snapshot.auto_feeder_unlocked = is_auto_feeder_unlocked()
 	snapshot.auto_feeder_paused = is_auto_feeder_paused()
 
@@ -803,77 +841,49 @@ func _commit() -> void:
 	emit_changed()
 
 func _update_companion_record(date_override := "") -> bool:
-	# 使用電腦目前的本地日期，只比較年月日。
 	var today: String = (
 		date_override
 		if not date_override.is_empty()
 		else clock.local_date()
 	)
-	var last_date := String(
-		data.get("last_companion_date", "")
-	)
-
-	# 同一天已經記錄過，不重複增加。
-	if last_date == today:
+	if not _is_valid_date(today):
 		return false
 
-	var today_number := _date_to_day_number(today)
-	var last_number := _date_to_day_number(last_date)
-
-	# 正常情況下今天一定有效；此判斷用來防止異常資料。
-	if today_number < 0:
-		return false
-
-	# 第一次陪伴，或舊日期資料無效。
-	if last_date.is_empty() or last_number < 0:
+	var last_date := String(data.get("last_companion_date", ""))
+	if not _is_valid_date(last_date):
 		data.companion_streak = 1
-
-	# 上一次陪伴日期正好是昨天，延續連續紀錄。
-	elif today_number == last_number + 1:
-		data.companion_streak = (
-			maxi(int(data.companion_streak), 0) + 1
-		)
-
-	# 中間漏了一天以上，連續陪伴重新從 1 開始。
-	elif today_number > last_number + 1:
-		data.companion_streak = 1
-
-	# 系統日期被調回過去時，不覆蓋原本紀錄。
 	else:
-		return false
+		var days_since_last := _days_between(last_date, today)
+		if days_since_last <= 0:
+			return false
+		if days_since_last == 1:
+			data.companion_streak = maxi(int(data.companion_streak), 0) + 1
+		else:
+			data.companion_streak = 1
 
-	data.total_companion_days = (
-		maxi(int(data.total_companion_days), 0) + 1
-	)
-
+	data.total_companion_days = maxi(int(data.total_companion_days), 0) + 1
 	data.longest_companion_streak = maxi(
 		int(data.longest_companion_streak),
 		int(data.companion_streak)
 	)
-
 	data.last_companion_date = today
-
-	# 親密是長期養成數值：每天第一次陪伴 +1。
 	_add_affection(1)
-
 	return true
 
 
+func _is_valid_date(date_string: String) -> bool:
+	return _date_to_day_number(date_string) >= 0
+
+
+func _days_between(earlier_date: String, later_date: String) -> int:
+	return _date_to_day_number(later_date) - _date_to_day_number(earlier_date)
+
+
 func _date_to_day_number(date_string: String) -> int:
-	if date_string.is_empty():
+	if date_string.split("-").size() != 3:
 		return -1
+	return int(Time.get_unix_time_from_datetime_string(date_string) / SECONDS_PER_DAY)
 
-	var parts := date_string.split("-")
-
-	if parts.size() != 3:
-		return -1
-
-	# 將 YYYY-MM-DD 換算成日序號，正確處理跨月、跨年及閏年。
-	var unix_time := Time.get_unix_time_from_datetime_string(
-		date_string
-	)
-
-	return int(unix_time / 86400.0)
 
 func _lowest_need() -> float:
 	return minf(
@@ -885,48 +895,34 @@ func _lowest_need() -> float:
 	)
 
 
-func _condition_tier() -> int:
-	var lowest := _lowest_need()
-
-	if lowest < 20.0:
-		return 0 # 危急
-
-	if lowest < 50.0:
-		return 1 # 不佳
-
-	if lowest < 80.0:
-		return 2 # 正常
-
-	return 3 # 良好
-
-
 func _work_coin_reward() -> int:
-	# 體力占工作效率 60%，心情占 40%。
 	var efficiency := (
-		float(data.energy) * 0.6
-		+ float(data.mood) * 0.4
-	) / 100.0
-
-	# 工作收入最低 8 枚、最高 12 枚，遠高於工作造成的消耗。
+		float(data.energy) * WORK_EFFICIENCY_ENERGY_WEIGHT
+		+ float(data.mood) * WORK_EFFICIENCY_MOOD_WEIGHT
+	) / STAT_MAX
 	return clampi(
-		roundi(8.0 + efficiency * 4.0),
-		8,
-		12
+		roundi(lerpf(WORK_MIN_COINS, WORK_MAX_COINS, efficiency)),
+		WORK_MIN_COINS,
+		WORK_MAX_COINS
 	)
 
+
 func _add_affection(amount: int) -> void:
-	data.affection = clampi(int(data.affection) + amount, 0, 100)
+	data.affection = clampi(int(data.affection) + amount, 0, AFFECTION_MAX)
 
 
 func _add_xp(amount: int) -> void:
 	data.xp += amount
-	while data.xp >= data.level * 20:
-		data.xp -= data.level * 20
+	while data.xp >= _xp_to_next_level():
+		data.xp -= _xp_to_next_level()
 		data.level += 1
-		data.mood = _limit(data.mood + 12.0)
-		# 親密是長期養成數值：每升一級 +1。
+		data.mood = _limit(data.mood + LEVEL_UP_MOOD)
 		_add_affection(1)
 		_request_message("level_up", "升級了！現在是第 %d 級。" % data.level)
+
+
+func _xp_to_next_level() -> int:
+	return int(data.level) * XP_PER_LEVEL_STEP
 
 
 func set_visual_scale(value: float) -> void:
@@ -957,21 +953,10 @@ func _apply_elapsed_decay(now: int, maximum_intervals: int) -> bool:
 		return false
 
 	for _interval in intervals:
-		# 每 10 分鐘的自然衰減；以每天開啟 8 小時計算，從 100 歸零約需：
-		# 水分 2.8 天、飽食 5.8 天、體力 3.5 天。
-		data.hunger = _limit(float(data.hunger) - 0.36)
-		data.thirst = _limit(float(data.thirst) - 0.75)
-		data.energy = _limit(float(data.energy) - 0.6)
-
-		var lowest := _lowest_need()
-
-		# 至少一項需求嚴重不足。
-		if lowest < 20.0:
-			data.mood = _limit(float(data.mood) - 1.0)
-
-		# 至少一項需求不佳。
-		elif lowest < 50.0:
-			data.mood = _limit(float(data.mood) - 0.5)
+		data.hunger = _limit(float(data.hunger) - HUNGER_DECAY_PER_INTERVAL)
+		data.thirst = _limit(float(data.thirst) - THIRST_DECAY_PER_INTERVAL)
+		data.energy = _limit(float(data.energy) - ENERGY_DECAY_PER_INTERVAL)
+		data.mood = _limit(float(data.mood) - _mood_decay_for_lowest_need())
 
 	data.last_decay_at = (
 		now
@@ -980,6 +965,15 @@ func _apply_elapsed_decay(now: int, maximum_intervals: int) -> bool:
 	)
 
 	return true
+
+
+func _mood_decay_for_lowest_need() -> float:
+	var lowest := _lowest_need()
+	if lowest < CRITICAL_NEED_BELOW:
+		return MOOD_DECAY_WHEN_CRITICAL
+	if lowest < POOR_NEED_BELOW:
+		return MOOD_DECAY_WHEN_POOR
+	return 0.0
 
 
 func _normalize_loaded_data() -> void:
@@ -992,13 +986,6 @@ func _normalize_loaded_data() -> void:
 	]:
 		data[key] = _limit(float(data.get(key, 0.0)))
 
-	data.bond_progress = clampf(
-		float(data.get("bond_progress", 0.0)),
-		0.0,
-		11.999
-	)
-
-	# 陪伴紀錄相容舊存檔。
 	data.last_companion_date = String(
 		data.get("last_companion_date", "")
 	)
@@ -1018,16 +1005,15 @@ func _normalize_loaded_data() -> void:
 		data.companion_streak
 	)
 
-	# 日期內容損壞時，清除日期，下一次載入會重新開始記錄。
 	if (
 		not data.last_companion_date.is_empty()
-		and _date_to_day_number(data.last_companion_date) < 0
+		and not _is_valid_date(data.last_companion_date)
 	):
 		data.last_companion_date = ""
 		data.companion_streak = 0
 
 	data.last_wish_affection_date = String(data.get("last_wish_affection_date", ""))
-	if _date_to_day_number(data.last_wish_affection_date) < 0:
+	if not _is_valid_date(data.last_wish_affection_date):
 		data.last_wish_affection_date = ""
 
 	data.coins = maxi(int(data.coins), 0)
@@ -1054,14 +1040,7 @@ func _normalize_loaded_data() -> void:
 			0
 		)
 
-	if String(data.wish_action) not in [
-		"",
-		"feed",
-		"water",
-		"pet",
-		"sleep",
-		"work"
-	]:
+	if not String(data.wish_action).is_empty() and String(data.wish_action) not in WISH_ACTIONS:
 		data.wish_action = ""
 		data.wish_expires_at = 0
 
@@ -1071,4 +1050,4 @@ func _now() -> int:
 
 
 func _limit(value: float) -> float:
-	return clampf(value, 0.0, 100.0)
+	return clampf(value, 0.0, STAT_MAX)

@@ -267,7 +267,7 @@ func _capture_state() -> Dictionary:
 		captured["state." + key] = str(snapshot.get(key))
 	captured["pet.character"] = String(_main.pet.get_character_id())
 	captured["engine.max_fps"] = str(Engine.max_fps)
-	captured["state.auto_care_quiet"] = str(_main.state.auto_care_quiet)
+	captured["state.focus_mode"] = str(_main.state.focus_mode)
 
 	var config := ConfigFile.new()
 	if config.load(UI_SETTINGS_PATH) == OK:

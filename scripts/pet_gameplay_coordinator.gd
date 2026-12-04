@@ -1,12 +1,11 @@
 class_name PetGameplayCoordinator
 extends RefCounted
 
+const PetStateScript = preload("res://scripts/pet_state.gd")
+
 const AUTONOMOUS_MOVE_MIN_PX := 96
 const AUTONOMOUS_MOVE_MAX_PX := 120
-# When a need is critical, a character with a "failed" row sometimes looks
-# unwell instead of its usual autonomous action. Animation only, no speech.
-const CRITICAL_NEED_BELOW := 20.0
-const CRITICAL_FAILED_CHANCE := 0.5
+const CRITICAL_NEED_FAILED_ACTION_CHANCE := 0.5
 
 var _owner: Node
 var _state: Node
@@ -79,9 +78,9 @@ func _should_show_critical_need() -> bool:
 	if not _pet.has_action("failed"):
 		return false
 	var snapshot: Dictionary = _state.get_snapshot()
-	if float(snapshot.get("lowest_need", 100.0)) >= CRITICAL_NEED_BELOW:
+	if float(snapshot.get("lowest_need", 100.0)) >= PetStateScript.CRITICAL_NEED_BELOW:
 		return false
-	return randf() < CRITICAL_FAILED_CHANCE
+	return randf() < CRITICAL_NEED_FAILED_ACTION_CHANCE
 
 
 func start_autonomous_move(mouse_is_idle: bool) -> void:

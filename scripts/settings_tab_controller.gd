@@ -183,7 +183,7 @@ func _apply_keep_screen_on(enabled: bool) -> void:
 
 func _apply_focus_mode(enabled: bool) -> void:
 	focus_mode = enabled
-	_state.auto_care_quiet = enabled
+	_state.focus_mode = enabled
 	if enabled and _gameplay_coordinator != null:
 		_gameplay_coordinator.cancel_autonomous_action()
 	if is_instance_valid(focus_mode_check_box):

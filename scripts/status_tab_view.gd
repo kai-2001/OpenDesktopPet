@@ -178,7 +178,7 @@ func _build_auto_feeder_row() -> Dictionary:
 		"🍽 自動餵食器", 15, _details_color("#30383c", "#d4d4d4")
 	))
 	var help: Label = _new_label("(?)", 14, _details_color("#238b9d", "#4fc1ff"))
-	help.tooltip_text = PetStateScript.AUTO_FEEDER_TOOLTIP
+	help.tooltip_text = PetStateScript.auto_feeder_tooltip()
 	help.mouse_filter = Control.MOUSE_FILTER_STOP
 	help.mouse_default_cursor_shape = Control.CURSOR_HELP
 	row.add_child(help)

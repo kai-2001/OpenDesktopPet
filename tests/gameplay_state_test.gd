@@ -375,7 +375,6 @@ func _test_companion_and_progression_rules(state: Node) -> void:
 	state.data.erase("companion_streak")
 	state.data.erase("total_companion_days")
 	state.data.erase("longest_companion_streak")
-	state.data.erase("bond_progress")
 	state.data.erase("last_wish_affection_date")
 	state._normalize_loaded_data()
 	_assert_equal(state.data.last_wish_affection_date, "", "old saves receive an empty wish affection date")
@@ -383,7 +382,6 @@ func _test_companion_and_progression_rules(state: Node) -> void:
 	_assert_equal(state.data.companion_streak, 0, "old saves receive a zero companion streak")
 	_assert_equal(state.data.total_companion_days, 0, "old saves receive a zero companion total")
 	_assert_equal(state.data.longest_companion_streak, 0, "old saves receive a zero longest streak")
-	_assert_equal(state.data.bond_progress, 0.0, "old saves receive zero bond progress")
 
 
 func _test_offline_freeze() -> void:
@@ -465,7 +463,7 @@ func _test_auto_feeder(state: Node) -> void:
 	_assert_true(not state.buy_auto_feeder(), "the auto feeder is bought only once")
 
 	# Focus mode refills instantly without animation, which keeps this check fast.
-	state.auto_care_quiet = true
+	state.focus_mode = true
 	state.data.hunger = 80.0
 	state.data.thirst = 49.0
 	state.data.energy = 80.0
@@ -494,9 +492,9 @@ func _test_auto_feeder(state: Node) -> void:
 
 	state.data.hunger = 25.0
 	state._run_auto_feeder()
-	_assert_true(state._auto_feeder_pending.hunger, "a low need is marked for the next check")
+	_assert_true(state._need_was_low_at_last_check.hunger, "a low need is marked for the next check")
 	await state.feed()
-	_assert_true(not state._auto_feeder_pending.hunger, "feeding by hand restarts the wait")
+	_assert_true(not state._need_was_low_at_last_check.hunger, "feeding by hand restarts the wait")
 	_assert_near(state.data.hunger, 45.0, "manual feeding still uses its normal amount")
 	state._run_auto_feeder()
 	_assert_near(state.data.hunger, 45.0, "after manual care the auto feeder waits another check")
@@ -515,7 +513,7 @@ func _test_auto_feeder(state: Node) -> void:
 	state._run_auto_feeder()
 	_assert_true(not state.is_sleeping(), "focus mode postpones automatic sleep")
 
-	state.auto_care_quiet = false
+	state.focus_mode = false
 	state.set_auto_feeder_enabled(false)
 	state.data.thirst = 10.0
 	state._run_auto_feeder()
