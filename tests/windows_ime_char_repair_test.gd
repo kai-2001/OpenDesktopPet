@@ -12,7 +12,6 @@ const WM_IME_STARTCOMPOSITION := 0x010D
 const WM_IME_ENDCOMPOSITION := 0x010E
 const VK_OEM_MINUS := 0xBD
 const SCAN_MINUS := 0x0C
-# Every character Godot drops from IME text, mixed with ones it keeps.
 const IME_TEXT := "測試(A)!-.\"#$%&'"
 var _failures := 0
 
@@ -96,7 +95,7 @@ func _post(handle: int, messages: Array[String]) -> void:
 		"-NoProfile", "-ExecutionPolicy", "Bypass",
 		"-File", ProjectSettings.globalize_path("res://tests/post_window_messages.ps1"),
 		"-WindowHandle", str(handle),
-		"-Messages", ";".join(messages),
+		"-DecimalMessageWParamLParamList", ";".join(messages),
 	])
 	var output: Array = []
 	var exit_code := OS.execute("powershell.exe", arguments, output, true)

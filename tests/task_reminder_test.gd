@@ -488,7 +488,6 @@ func _assert_failed_saves_leave_no_trace() -> void:
 	coordinator.repository = repository
 	coordinator.initialize()
 	var kept: Dictionary = coordinator.create_reminder("已保存", "2026-10-26", "", true)
-	# A directory where the temporary save file goes makes every save fail.
 	var blocker := ProjectSettings.globalize_path(REVIEW_TEST_PATH + ".tmp")
 	DirAccess.make_dir_recursive_absolute(blocker)
 	_assert_true(

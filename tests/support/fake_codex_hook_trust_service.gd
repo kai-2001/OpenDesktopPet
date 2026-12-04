@@ -1,11 +1,8 @@
 extends "res://scripts/codex_hook_trust_service.gd"
 
-# Answers Codex availability and trust queries from test switches instead of
-# launching the Codex hook review helper.
 
 static var available := true
 static var trusted := false
-# Number of upcoming queries that fail the way a timed-out app-server does.
 static var availability_errors := 0
 static var status_errors := 0
 

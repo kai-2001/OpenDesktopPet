@@ -87,8 +87,6 @@ try {
     Assert-Uninstaller (Test-Path -LiteralPath (Join-Path $testTemp 'OpenDesktopPet-codex-notify.log')) `
         'Integration-only uninstall removed diagnostic logs.'
 
-    # A config file the pet created is removed once its hook is gone; one
-    # that stays must no longer mention the pet.
     foreach ($check in @(
         @('.codex\hooks.json', 'codex_stop_notify\.ps1', 'Codex Stop hook'),
         @('.copilot\hooks\open-desktop-pet.json', 'vscode_copilot_notify\.ps1', 'Copilot hook'),

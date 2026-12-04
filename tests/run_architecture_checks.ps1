@@ -11,7 +11,6 @@ function Assert-Architecture([bool]$condition, [string]$message) {
 	}
 }
 
-# The details window is built by one view per tab on a shared base.
 $details = @(
 	'scripts/details_tab_view.gd',
 	'scripts/status_tab_view.gd',
@@ -40,12 +39,7 @@ $updateCoordinator = Read-Source 'scripts/update_check_coordinator.gd'
 $exportPresets = Read-Source 'export_presets.cfg'
 $appShell = Read-Source 'scripts/app_shell.gd'
 
-# Keep only rules that tests cannot express: dependency boundaries and
-# requirements of external tools, native code and release files. Behavior
-# such as Agent switches, settings and the details window is covered by
-# the golden and integration tests instead of matching code text here.
 
-# Dependency boundaries: what each module must not do.
 $tabControllers = @(
 	'scripts/status_tab_presenter.gd',
 	'scripts/settings_tab_controller.gd',
@@ -116,7 +110,6 @@ Assert-Architecture ($agentController -notmatch 'SetForegroundWindow|AppActivate
 Assert-Architecture ($main -notmatch 'HTTPRequest') `
 	'main.gd must delegate network requests to UpdateCheckCoordinator.'
 
-# Shared policies that must stay in one module.
 Assert-Architecture ($manager -match 'CharacterPackValidatorScript') `
 	'CharacterPackManager must use the shared action validator.'
 Assert-Architecture ($statsCoordinator -match 'panel\.theme = _create_details_theme\(\)') `
@@ -124,7 +117,6 @@ Assert-Architecture ($statsCoordinator -match 'panel\.theme = _create_details_th
 Assert-Architecture ($state -match 'PetVisualScaleScript' -and $visual -match 'PetVisualScaleScript') `
 	'State and rendering must share the visual-size policy.'
 
-# Task reminder layering.
 Assert-Architecture ($reminderPanel -notmatch 'StyleBoxFlat\.new') `
 	'TaskReminderPanel must delegate visual tokens and styles to TaskReminderTheme.'
 Assert-Architecture ($reminderItem -notmatch '_coordinator') `
@@ -142,7 +134,6 @@ Assert-Architecture ($reminderPresentation -notmatch '\b(Control|Container|Butto
 Assert-Architecture ($reminderBadge -notmatch 'TaskReminderCoordinator|today_count|overdue_count') `
 	'TaskReminderBadge must render a display state without reminder-domain rules.'
 
-# Codex hook review helper: Codex CLI behavior that only shows up by hand.
 Assert-Architecture ((Read-Source 'tools/codex_hook_review.ps1') -match '(?s)Start-Process.*-WindowStyle Normal') `
 	'Codex Hook review must explicitly create a visible Windows console.'
 Assert-Architecture ((Read-Source 'tools/codex_hook_review.ps1') -match 'OpenDesktopPetCodexHookReview') `
@@ -166,7 +157,6 @@ Assert-Architecture ((Read-Source 'tools/codex_hook_review.ps1') -notmatch "--no
 Assert-Architecture ((Read-Source 'tools/codex_hook_review.ps1') -match [regex]::Escape('.vscode\extensions')) `
 	'Codex Hook review must support the executable bundled with the VS Code extension.'
 
-# Agent window focus: clicking a notification returns to the right app.
 Assert-Architecture ($agentController -match '_focus_target\(TARGET_VSCODE\)') `
 	'Codex focus must route VS Code notifications to the configured VS Code target.'
 Assert-Architecture ($agentController -match '"--reuse-window"') `
@@ -188,7 +178,6 @@ Assert-Architecture ($windowsActivator -match 'is_executable_foreground') `
 Assert-Architecture ($windowsActivator -notmatch 'powershell|cmd\.exe|CreateProcess') `
 	'The native activator must not launch a shell or helper process.'
 
-# Release, export and update safety.
 Assert-Architecture ($releasePreparation -match 'codex_hook_review\.ps1') `
 	'Windows releases must include the Codex Hook review helper.'
 Assert-Architecture ($releasePreparation -match 'install_pi_integration\.ps1') `

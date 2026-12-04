@@ -5,8 +5,6 @@ param(
     [string]$ScreenshotDir = ''
 )
 
-# Opens real desktop pet windows and moves the real cursor. Every run uses
-# isolated APPDATA, USERPROFILE and CODEX_HOME folders.
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -57,7 +55,6 @@ function Get-OwnerProcessId([int[]]$point) {
 
 function Move-Cursor([int[]]$point) {
     [ClickThroughNative]::SetCursorPos($point[0], $point[1]) | Out-Null
-    # The pet updates input state once per rendered frame; 15 FPS needs ~67 ms.
     Start-Sleep -Milliseconds 250
 }
 
@@ -114,7 +111,6 @@ try {
                 Move-Cursor $report.empty
                 Assert-True ((Get-OwnerProcessId $report.empty) -eq $hostProcess.Id) "$label empty transparent pixels pass input through"
                 if ($report.outline_gap.Count -eq 2) {
-                    # Soft edges and gaps inside the outline must not hand presses to the desktop.
                     Move-Cursor $report.outline_gap
                     Assert-True ((Get-OwnerProcessId $report.outline_gap) -eq $pet.Id) "$label transparent gaps inside the sprite outline stay clickable"
                 }
@@ -144,7 +140,6 @@ try {
                     Assert-True ((Get-OwnerProcessId $report.former_bubble) -eq $hostProcess.Id) "$label hidden speech area passes input through"
                 }
 
-                # Drag the pet 120 px right and 60 px up, then release.
                 Move-Cursor $report.pet
                 [ClickThroughNative]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
                 for ($step = 1; $step -le 12; $step++) {
@@ -161,7 +156,6 @@ try {
                 Move-Cursor $after.pet
                 Assert-True ((Get-OwnerProcessId $after.pet) -eq $pet.Id) "$label pet stays clickable after the drag"
 
-                # A real click on an empty pixel must land on the window behind.
                 $emptyAfterDrag = $after.empty
                 Move-Cursor $emptyAfterDrag
                 [ClickThroughNative]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)

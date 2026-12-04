@@ -1,8 +1,5 @@
 extends SceneTree
 
-# The autostart query answers asynchronously from the Windows registry. It
-# must only start once the settings tab controls exist, otherwise its result
-# has no checkbox to update and the checkbox stays disabled.
 
 const SettingsTabControllerScript = preload("res://scripts/settings_tab_controller.gd")
 const PetStateScript = preload("res://scripts/pet_state.gd")

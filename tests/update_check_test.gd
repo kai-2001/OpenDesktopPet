@@ -119,8 +119,6 @@ func _test_coordinator() -> void:
 	coordinator.last_check_at = now - CoordinatorScript.AUTO_CHECK_INTERVAL_SECONDS
 	_assert_true(coordinator._is_scheduled_check_due(), "a pet left open checks again after a day")
 
-	# A check that cannot reach GitHub (no network yet after boot) leaves the
-	# next tick due, so it is retried instead of waiting for a restart.
 	coordinator.last_check_at = 0
 	coordinator.apply_result({"status": ServiceScript.RESULT_FAILED, "version": ""}, true)
 	_assert_true(coordinator.last_check_at == 0, "a failed check is not counted as checked")
@@ -161,8 +159,6 @@ func _test_coordinator() -> void:
 	reloaded.free()
 
 
-## The schedule keeps ticking after the first check, and an opted-out pet
-## never sends a request from a tick.
 func _test_schedule_ticks() -> void:
 	var coordinator = CoordinatorScript.new()
 	coordinator.settings_path = _settings_path + ".ticks"

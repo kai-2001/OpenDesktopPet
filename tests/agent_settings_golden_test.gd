@@ -1,11 +1,5 @@
 extends SceneTree
 
-# Characterization test for the Agent settings tab. It drives the real main
-# scene through the UI and records what every action does: installer runs,
-# executable-path refreshes, controller state, saved settings, the runtime
-# registration read by the notification bridges, the visible controls and the
-# pet's speech. The recording is compared with tests/fixtures; run with
-# ODP_RECORD_AGENT_GOLDEN=1 to rewrite it from the current behavior.
 
 const RecordingControllerScript = preload(
 	"res://tests/support/recording_agent_integration_controller.gd"
@@ -97,8 +91,6 @@ func _init() -> void:
 		"user://agent-golden-" + str(Time.get_ticks_usec())
 	)
 	DirAccess.make_dir_recursive_absolute(_home_root)
-	# The run ends with every Agent enabled. Restore the settings afterwards so
-	# later tests sharing this user directory never start real installers.
 	_had_ui_settings = FileAccess.file_exists(UI_SETTINGS_PATH)
 	if _had_ui_settings:
 		_previous_ui_settings = FileAccess.get_file_as_bytes(UI_SETTINGS_PATH)
@@ -263,7 +255,6 @@ func _run() -> void:
 
 
 func _select_details_theme(index: int) -> void:
-	# Choose the theme through the settings tab like a user would.
 	var settings_tab := _find("設定")
 	for node: Node in settings_tab.find_children("*", "OptionButton", true, false):
 		var option := node as OptionButton
@@ -294,8 +285,6 @@ func _press_button(button_name: String) -> void:
 
 
 func _clear_speech_lock() -> void:
-	# A Codex success notice holds the bubble for a minute; later steps must
-	# still be able to show their own speech.
 	_main._agent_notification_active = false
 
 
@@ -325,7 +314,6 @@ func _step(title: String) -> void:
 	keys.sort()
 	for key: String in keys:
 		if not _previous_state.has(key) or _previous_state[key] != current[key]:
-			# Empty values must not leave trailing whitespace for git diff --check.
 			_output.append(("  %s = %s" % [key, current[key]]).strip_edges(false, true))
 	for key: String in _previous_state.keys():
 		if not current.has(key):

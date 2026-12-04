@@ -1,7 +1,5 @@
 extends SceneTree
 
-# The single-instance link must hand its port over only once the running copy
-# lets go, and must ignore anything that is not a pet asking.
 
 const InstanceLinkScript = preload("res://scripts/instance_link.gd")
 const TEST_PORT := 49231
@@ -18,7 +16,6 @@ func _init() -> void:
 	_assert_true(waiting.wait_until_free(2000), "a newer copy takes over once the old one exits")
 	_assert_true(waiting.is_listening(), "the newer copy then answers later launches")
 
-	# Unrelated or oversized requests get no answer and never reach the decider.
 	var decided := [0]
 	var decider := func(_version: String) -> String:
 		decided[0] += 1

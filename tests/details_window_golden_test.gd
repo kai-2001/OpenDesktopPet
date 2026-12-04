@@ -1,11 +1,5 @@
 extends SceneTree
 
-# Characterization test for the details window. It drives the real main scene
-# through the status, settings, Agent and character tabs and records every
-# control in the window (structure, text, values, toggles, visibility), the
-# saved pet state and settings, installed character packs, effect overrides
-# and the pet's speech. The recording is compared with tests/fixtures; run
-# with ODP_RECORD_DETAILS_GOLDEN=1 to rewrite it from the current behavior.
 
 const GOLDEN_PATH := "res://tests/fixtures/details_window_golden.txt"
 const UI_SETTINGS_PATH := "user://ui_settings.cfg"
@@ -16,10 +10,7 @@ const STATE_KEYS: Array[String] = [
 	"level", "xp", "coins", "affection", "hunger", "thirst", "energy", "mood",
 	"visual_scale", "auto_feeder_owned", "auto_feeder_enabled",
 ]
-# The reminders tab shows today's date; it has its own visual and logic tests.
 const SKIPPED_SUBTREES: Array[String] = ["待辦"]
-# Earlier tests in the same user directory leave packs, saves and effects
-# behind; move them aside so the recording starts from a fresh install.
 const SET_ASIDE_PATHS: Array[String] = [
 	"user://character_packs", "user://profiles", "user://character_effects.json",
 	"user://character_geometry_cache.json",
@@ -166,7 +157,6 @@ func _run() -> void:
 
 
 func _hold_wishes() -> void:
-	# Wishes appear at random times; keep them out of the recording.
 	_main.state.data.wish_action = ""
 	_main.state.data.wish_expires_at = 0
 	_main.state.data.next_wish_at = int(Time.get_unix_time_from_system()) + 86400
@@ -199,7 +189,6 @@ func _select_option(option: OptionButton, index: int) -> void:
 
 
 func _confirm(dialog_name: String) -> void:
-	# Pressing OK closes the dialog before it reports the confirmation.
 	var dialog := _find(dialog_name) as ConfirmationDialog
 	dialog.hide()
 	dialog.confirmed.emit()

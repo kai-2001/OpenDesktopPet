@@ -3,10 +3,6 @@ param(
     [string]$GodotExe
 )
 
-# Manual-only checks, kept out of this run because they take over the desktop:
-# run_native_click_through_test.ps1 moves the real cursor, and
-# windows_window_activator_focus_test.gd needs OPEN_DESKTOP_PET_FOCUS_TEST_EXECUTABLE
-# and steals window focus.
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 & (Join-Path $PSScriptRoot 'run_architecture_checks.ps1')
@@ -282,8 +278,6 @@ try {
         throw 'Pet effect controller validation failed.'
     }
 
-    # Rendered checks open small windows; they skip screenshots unless
-    # OPEN_DESKTOP_PET_UI_CAPTURE_DIR is set.
     $ErrorActionPreference = 'Continue'
     $taskReminderVisualOutput = & $GodotExe --path $projectRoot --script 'res://tests/task_reminder_visual_test.gd' 2>&1
     $taskReminderVisualExitCode = $LASTEXITCODE
@@ -338,4 +332,5 @@ if ($productionHashBefore -ne $productionHashAfter) {
     throw 'Production save changed during isolated validation.'
 }
 
+Write-Output 'Not run here because they take over the desktop: run_native_click_through_test.ps1 (moves the real cursor) and windows_window_activator_focus_test.gd (needs OPEN_DESKTOP_PET_FOCUS_TEST_EXECUTABLE and steals focus).'
 Write-Output 'AUTOMATED_VALIDATION_OK'

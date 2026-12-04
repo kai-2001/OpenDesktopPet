@@ -61,8 +61,6 @@ try {
     $env:TERM_PROGRAM = ''
     $env:VSCODE_PID = ''
     $env:OPEN_DESKTOP_PET_OPENCODE_TARGET = 'terminal'
-    # The desktop target may be enabled in the UI before its executable path
-    # is configured. The bridge must still classify VS Code/terminal events.
 	$script:opencodeAppPath = ''
 	$script:opencodeEnabled = $false
     $event = '{"type":"agent-turn-complete","session_id":"session-1","cwd":"C:\\Apache24\\htdocs\\OpenDesktopPet"}'
@@ -76,8 +74,6 @@ try {
     Assert-Bridge ($payload.target_executable -eq 'WindowsTerminal.exe') `
         'OpenCode terminal executable target was not normalized.'
 
-    # A stale generic CLI path must not turn a terminal event into the
-    # OpenCode Desktop target.
 	$script:opencodeAppPath = Join-Path $testRoot 'OpenCode\opencode.exe'
     $payload = Receive-Notification $event $true
     Assert-Bridge ($payload.target_app -eq 'terminal') `

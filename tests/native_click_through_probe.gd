@@ -1,8 +1,5 @@
 extends SceneTree
 
-# Driven by tests/run_native_click_through_test.ps1. The PowerShell side owns
-# the real cursor and reads WindowFromPoint; this side reports where the pet,
-# its speech bubble and empty transparent pixels are on screen.
 
 var _signal_dir := ""
 var _bubble_point := Vector2(-1, -1)
@@ -59,7 +56,6 @@ func _write_report(main: Node, phase: String) -> void:
 			if main.pet.contains_point(point):
 				pet_points.append(point)
 			elif Geometry2D.is_point_in_polygon(point, outline):
-				# Transparent pixel inside the sprite outline: a soft edge or gap.
 				gap_points.append(point)
 			elif empty_point.x < 0 and not _over_pet(main, point):
 				empty_point = point
@@ -75,8 +71,6 @@ func _write_report(main: Node, phase: String) -> void:
 					bubble_point = Vector2(x, y)
 		_bubble_point = bubble_point
 		if bubble_point.x < 0:
-			# Large pets cover the whole bubble with their outline; the centre
-			# still proves the bubble receives input.
 			bubble_point = bubble_rect.get_center()
 	var former_bubble := []
 	if not main.bubble.visible and _bubble_point.x >= 0 \
@@ -101,8 +95,6 @@ func _write_report(main: Node, phase: String) -> void:
 
 
 func _most_enclosed(main: Node, points: Array[Vector2]) -> Vector2:
-	# Pick an opaque pixel whose neighbours are opaque too, so a one-frame
-	# animation change cannot move the cursor onto a transparent edge.
 	var best := points[points.size() / 2] if not points.is_empty() else Vector2(-1, -1)
 	var best_score := -1
 	for index in range(0, points.size(), 7):
@@ -119,7 +111,6 @@ func _most_enclosed(main: Node, points: Array[Vector2]) -> Vector2:
 
 
 func _clear_of_pet(main: Node, point: Vector2) -> bool:
-	# Idle animations move ears and tails a few pixels between frames.
 	for y in range(-10, 11, 2):
 		for x in range(-10, 11, 2):
 			var probe: Vector2 = point + Vector2(x, y)
@@ -144,5 +135,4 @@ func _wait_for_signal(name: String) -> bool:
 
 
 func _over_pet(main: Node, point: Vector2) -> bool:
-	# The same decision the input controller makes each frame, outline included.
 	return main._input_controller._is_over_pet(DisplayServer.window_get_position() + Vector2i(point))

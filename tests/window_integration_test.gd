@@ -14,9 +14,6 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	await process_frame
-	# The idle timer starts a random autonomous action 10-16 s after launch.
-	# Every check below drives actions explicitly, so a timer firing mid-check
-	# would race them (busy-state and window-size assertions failed that way).
 	if main._idle_behavior_timer == null:
 		_assert_true(false, "main exposes its idle behavior timer")
 		quit(1)
@@ -84,7 +81,6 @@ func _init() -> void:
 		"・%s 時間到整合測試" % due_time,
 		"timed reminder speech bubble uses the compact bullet format"
 	)
-	# Hold the bubble as an Agent notification does, without its pet reaction.
 	main._agent_notification_active = true
 	main.say("Agent 通知期間", 60.0, true)
 	await process_frame
@@ -106,8 +102,6 @@ func _init() -> void:
 	var badge_center: Vector2 = main.task_reminder_badge.get_global_rect().get_center()
 	var pet_bounds: Rect2 = main.pet.get_visual_bounds_in_canvas()
 	var badge_size: Vector2 = main.task_reminder_badge.size
-	# The canvas is offset inside the window; the badge must still sit on the
-	# pet's upper-right corner, not where that corner would be without the offset.
 	_assert_true(
 		absf(badge_center.x - pet_bounds.end.x) <= badge_size.x \
 			and absf(badge_center.y - pet_bounds.position.y) <= badge_size.y + 8.0,
@@ -216,8 +210,6 @@ func _init() -> void:
 	_assert_true(not main.pet.contains_point(Vector2(5, 5)), "transparent corner is not interactive")
 	_assert_true(not main.pet.is_busy(), "pet is idle before the autonomous action check")
 	main.pet.play_action("pet")
-	# play_action marks the action busy synchronously. Checking before the next
-	# frame keeps unrelated frame-time events out of this request-ID check.
 	_assert_true(
 		main.pet.is_busy() and main.pet._active_request_id == 0,
 		"autonomous action runs without a care request ID"
@@ -866,8 +858,6 @@ func _init() -> void:
 		"waking releases both gameplay and visual action locks"
 	)
 	_assert_true(float(main.state.data.energy) >= energy_before, "waking keeps recovered energy")
-	# Allow startup/action speech SceneTreeTimers to finish before teardown so
-	# the integration run also verifies clean resource ownership.
 	await create_timer(6.3).timeout
 	main.bubble.visible = true
 	var shutdown_bubble_token: int = main._bubble_token
@@ -891,16 +881,12 @@ func _init() -> void:
 
 
 func _bubble_text(main: Node) -> String:
-	# The bubble carries zero-width break hints between CJK characters.
 	return CjkLineBreaksScript.strip(main.bubble_label.text)
 
 
 func _native_hit_region_has(main: Node, point: Vector2) -> bool:
 	var polygon: PackedVector2Array = main.get_window().mouse_passthrough_polygon
 	if main._window_service.uses_native_click_through():
-		# Native click-through decides input from the pointer each frame. The
-		# region must stay the oversized rectangle: a smaller one clips
-		# rendering, and clearing it makes Godot force a redraw (gray flash).
 		return polygon == DesktopWindowService.unclipped_region() \
 			and main._is_pet_interactive_at(point)
 	return Geometry2D.is_point_in_polygon(point, polygon)

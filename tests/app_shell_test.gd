@@ -1,8 +1,5 @@
 extends SceneTree
 
-# Closing the pet must save and free it while the tray icon stays; showing it
-# again must start a fresh pet from the save. A second launch must bring the
-# running pet back instead of opening another one that shares the save.
 
 const PetMenuBuilderScript = preload("res://scripts/pet_menu_builder.gd")
 const InstanceLinkScript = preload("res://scripts/instance_link.gd")
@@ -29,7 +26,6 @@ func _run() -> void:
 	_assert_true(first_pet.hosted_by_app_shell, "the shell hosts the pet")
 	_assert_tray_points_at(shell, first_pet.get_tray_menu(), "the tray uses the pet's menu while it is open")
 
-	# Closing saves progress and frees the pet; the tray stays.
 	first_pet.state.data.coins = 4321
 	first_pet._on_context_action(PetMenuBuilderScript.CLOSE_ITEM_ID)
 	await _settle()
@@ -48,7 +44,6 @@ func _run() -> void:
 			"the closed tray menu shows the pet and quits"
 		)
 
-	# The tray icon brings back a fresh pet that loads the saved progress.
 	shell._on_status_indicator_pressed(MOUSE_BUTTON_LEFT, Vector2i.ZERO)
 	await _settle()
 	_assert_true(shell.is_pet_open(), "clicking the tray icon shows the pet again")
@@ -57,7 +52,6 @@ func _run() -> void:
 		_assert_equal(int(shell.pet.state.data.coins), 4321, "the shown pet loads the saved progress")
 		_assert_tray_points_at(shell, shell.pet.get_tray_menu(), "the tray uses the new pet's menu")
 
-	# A launch of the same version shows the running pet and stops there.
 	_assert_equal(
 		shell._on_launch_requested(InstanceLinkScript.current_version()),
 		InstanceLinkScript.REPLY_STAY,
@@ -66,12 +60,10 @@ func _run() -> void:
 	await _settle()
 	_assert_true(shell.is_pet_open(), "a second launch keeps the running pet open")
 
-	# A real second process must stop without opening another pet.
 	_check_second_process(shell)
 	await _settle()
 	_assert_true(shell.is_pet_open(), "the running pet stays after the second process stops")
 
-	# An older version sees the running pet explain how to switch.
 	shell.close_pet()
 	await _settle()
 	_assert_equal(
@@ -128,7 +120,6 @@ func _check_second_process(shell: Node) -> void:
 	var previous_pet: Node = shell.pet
 	var answered_before: int = shell._link.answered
 	while OS.is_process_running(pid) and Time.get_ticks_msec() - started < 20000:
-		# Keep answering the second copy while it waits for its reply.
 		shell._process(0.0)
 		OS.delay_msec(20)
 	_assert_true(not OS.is_process_running(pid), "the second copy stops by itself")

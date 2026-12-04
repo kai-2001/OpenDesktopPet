@@ -1,8 +1,5 @@
 extends "res://scripts/agent_integration_controller.gd"
 
-# Drives the desktop (non-headless) Agent code paths for characterization tests
-# while keeping every side effect inside a test directory. Installers, Codex
-# trust checks and executable detection are replaced by recorders.
 
 const FakeCodexHookTrustServiceScript = preload(
 	"res://tests/support/fake_codex_hook_trust_service.gd"
@@ -39,7 +36,6 @@ static func take_log() -> Array[String]:
 	main_log.clear()
 	worker_log.clear()
 	_log_mutex.unlock()
-	# Worker threads may overlap, so only their set of calls is stable.
 	worker_entries.sort()
 	for entry: String in worker_entries:
 		entries.append("worker " + entry)
@@ -116,8 +112,6 @@ func is_pi_configured() -> bool:
 
 
 func refresh_executable_paths_if_invalid(targets: Array[String]) -> void:
-	# Detection runs every requested target in one pass, so only the set of
-	# targets matters, not their order or repetition.
 	var unique_targets: Array[String] = []
 	for target: String in targets:
 		if not unique_targets.has(target):

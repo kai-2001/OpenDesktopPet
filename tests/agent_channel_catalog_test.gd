@@ -13,7 +13,6 @@ var _had_ui_settings := false
 
 
 func _init() -> void:
-	# Switching channels saves ui_settings.cfg; keep the user's copy intact.
 	_had_ui_settings = FileAccess.file_exists(UI_SETTINGS_PATH)
 	if _had_ui_settings:
 		_previous_ui_settings = FileAccess.get_file_as_bytes(UI_SETTINGS_PATH)
@@ -79,8 +78,6 @@ func _check_references() -> void:
 
 
 func _check_router_keys() -> void:
-	# Every runtime key must be reachable by some notification, and every key
-	# the router can produce must have a switch, or notifications get lost.
 	var routed := {}
 	for source: String in ["codex", "copilot", "opencode", "claude", "gemini", "agy", "pi"]:
 		for target: Dictionary in CatalogScript.TARGETS:
@@ -97,11 +94,9 @@ func _check_router_keys() -> void:
 
 
 func _check_controller_switches() -> void:
-	# Headless runs skip installers, so each switch must flip only its own field.
 	for channel: Dictionary in CatalogScript.CHANNELS:
 		var controller = ControllerScript.new()
 		controller.port = TEST_PORT
-		# Valid paths keep enabling a channel from starting executable detection.
 		for target: Dictionary in CatalogScript.TARGETS:
 			controller.set(target["property"], OS.get_executable_path())
 		controller.set_channel_enabled(channel["id"], true)

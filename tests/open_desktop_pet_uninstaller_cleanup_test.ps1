@@ -1,7 +1,4 @@
 $ErrorActionPreference = 'Stop'
-# Installing every integration and then uninstalling completely must leave
-# the profile as it was: nothing the pet created stays behind, and every
-# hook, setting or plugin the user already had is kept.
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $toolsPath = Join-Path $projectRoot 'tools'
 $uninstallerPath = Join-Path $toolsPath 'uninstall_open_desktop_pet.ps1'
@@ -49,7 +46,6 @@ function Get-Tree([string]$root) {
     } | Sort-Object)
 }
 
-## Rewriting a JSON file may reorder its keys; the content must still match.
 function Get-SortedJsonValue($value) {
     if ($value -is [System.Management.Automation.PSCustomObject]) {
         $sorted = [ordered]@{}
@@ -80,9 +76,8 @@ function Install-AllIntegrations {
 
 $testRoots = @()
 try {
-    # 1. Agents installed but never configured: everything the pet adds goes.
-    #    The data folder sits deep enough that Godot's shader cache passes the
-    #    260-character limit, as it does for long Windows user names.
+    # Godot's shader cache passes the 260-character path limit under long
+    # Windows user names; this data folder sits deep enough to reproduce it.
     $freshRoot = Join-Path $env:TEMP ('OpenDesktopPet Cleanup Test ' + [guid]::NewGuid().ToString('N'))
     $testRoots += $freshRoot
     $profilePath = Use-TestProfile $freshRoot
@@ -111,7 +106,6 @@ try {
         "Complete uninstall left these behind:`n" + ($leftovers -join "`n")
     )
 
-    # 2. Agents the user already configured: only the pet's parts go.
     $ownRoot = Join-Path $env:TEMP ('odp' + [guid]::NewGuid().ToString('N').Substring(0, 6))
     $testRoots += $ownRoot
     $profilePath = Use-TestProfile $ownRoot

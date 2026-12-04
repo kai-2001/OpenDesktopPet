@@ -1,9 +1,5 @@
 extends SceneTree
 
-# A failed Codex hook query (for example a slow app-server start) is not an
-# answer about trust. The pet must retry it, and when it still fails, report
-# that the check failed instead of asking the user to trust hooks that may
-# already be trusted.
 
 const RecordingControllerScript = preload(
 	"res://tests/support/recording_agent_integration_controller.gd"

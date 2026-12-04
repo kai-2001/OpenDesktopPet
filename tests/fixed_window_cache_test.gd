@@ -1,9 +1,5 @@
 extends SceneTree
 
-# Reserving the fixed window decodes every frame of every action, which took
-# over a second for large packs on each character switch. The measured size
-# must be reused while the pack is unchanged, and measured again after any of
-# its files changes.
 
 const PetVisualScript = preload("res://scripts/pet_visual.gd")
 const PACK_ID := "fixed-window-cache-test"
@@ -61,7 +57,6 @@ func _run() -> void:
 			% [visual._base_window_size, measured_size]
 	)
 
-	# A larger work frame must widen the window again.
 	await create_timer(1.1).timeout
 	_write_action_image("work", Vector2i(260, 300))
 	_assert_true(visual.reload_character(), "the changed pack reloads")

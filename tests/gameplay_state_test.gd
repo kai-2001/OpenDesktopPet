@@ -466,7 +466,6 @@ func _test_auto_feeder(state: Node) -> void:
 	_assert_true(state.is_auto_feeder_active(), "a bought auto feeder starts enabled")
 	_assert_true(not state.buy_auto_feeder(), "the auto feeder is bought only once")
 
-	# Focus mode refills instantly without animation, which keeps this check fast.
 	state.focus_mode = true
 	state.data.hunger = 80.0
 	state.data.thirst = 49.0

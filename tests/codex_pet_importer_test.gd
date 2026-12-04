@@ -138,8 +138,6 @@ func _run() -> void:
 	var removed := CharacterPackManagerScript.remove_pack("codex-test-v1")
 	_assert_true(bool(removed.get("ok", false)), "installed Codex pack removes")
 
-	# Codex pet files may carry a mixed-case id ("Giratina"); fold it to
-	# lowercase instead of rejecting the archive.
 	var mixed_root := TEST_ROOT.path_join("mixed")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(mixed_root))
 	_assert_true(_write_sheet(mixed_root.path_join("spritesheet.png"), 9), "mixed-case test spritesheet is created")
@@ -182,8 +180,6 @@ func _run() -> void:
 	quit(0)
 
 
-## Listing packs reads every Codex spritesheet's size. The size must come from
-## the file header, so files are cut right after it: decoding them would fail.
 func _check_header_dimensions() -> void:
 	var header_root := TEST_ROOT.path_join("headers")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(header_root))

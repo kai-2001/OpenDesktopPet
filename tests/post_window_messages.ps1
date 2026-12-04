@@ -1,9 +1,8 @@
 param(
 	[Parameter(Mandatory = $true)]
 	[long]$WindowHandle,
-	# "message,wParam,lParam" entries in decimal, separated by semicolons.
 	[Parameter(Mandatory = $true)]
-	[string]$Messages
+	[string]$DecimalMessageWParamLParamList
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,7 +10,7 @@ Add-Type -Namespace OpenDesktopPetTest -Name NativeMessages -MemberDefinition @'
 [DllImport("user32.dll", SetLastError = true)]
 public static extern bool PostMessageW(System.IntPtr window, uint message, System.IntPtr wParam, System.IntPtr lParam);
 '@
-foreach ($entry in $Messages.Split(';')) {
+foreach ($entry in $DecimalMessageWParamLParamList.Split(';')) {
 	$parts = $entry.Split(',')
 	$posted = [OpenDesktopPetTest.NativeMessages]::PostMessageW(
 		[System.IntPtr]$WindowHandle,

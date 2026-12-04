@@ -356,7 +356,6 @@ func _run_test() -> void:
 		)),
 		"shutdown does not restore legacy Codex enable files"
 	)
-	# Free the scene while CODEX_HOME still points at the test directory.
 	_main.free()
 	_main = null
 	OS.set_environment("CODEX_HOME", _previous_codex_home)
