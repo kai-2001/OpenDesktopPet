@@ -4,6 +4,7 @@ const RouterScript = preload("res://scripts/agent_notification_router.gd")
 const ControllerScript = preload("res://scripts/agent_integration_controller.gd")
 
 var _received_notifications: Array[Dictionary] = []
+var _failed := false
 
 
 func _init() -> void:
@@ -125,6 +126,8 @@ func _run() -> void:
 		String(_received_notifications[1].message).contains("Pi"),
 		"Pi completion should identify the Pi source"
 	)
+	if _failed:
+		return
 	print("AGENT_NOTIFICATION_ROUTER_TEST_OK")
 	quit(0)
 
@@ -151,5 +154,8 @@ func _assert_true(value: bool, message: String) -> void:
 
 
 func _fail(message: String) -> void:
+	if _failed:
+		return
+	_failed = true
 	printerr("AGENT_NOTIFICATION_ROUTER_TEST_FAILED: " + message)
 	quit(1)

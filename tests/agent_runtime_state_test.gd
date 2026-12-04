@@ -5,6 +5,7 @@ const ControllerScript = preload("res://scripts/agent_integration_controller.gd"
 var _test_root := ""
 var _previous_user_profile := ""
 var _previous_codex_home := ""
+var _failed := false
 
 
 func _init() -> void:
@@ -67,6 +68,8 @@ func _run() -> void:
 
 	controller._stop_receiver()
 	_cleanup()
+	if _failed:
+		return
 	print("AGENT_RUNTIME_STATE_TEST_OK")
 	quit(0)
 
@@ -86,6 +89,9 @@ func _assert_true(value: bool, message: String) -> void:
 
 
 func _fail(message: String) -> void:
+	if _failed:
+		return
+	_failed = true
 	printerr("AGENT_RUNTIME_STATE_TEST_FAILED: " + message)
 	_cleanup()
 	quit(1)
