@@ -30,9 +30,6 @@ func can_begin_drag() -> bool:
 
 
 func cancel_autonomous_action() -> bool:
-	# Sleep is a persistent state action, not an autonomous animation. Mouse
-	# activity should stop idle rolls and moves, but must not leave the state
-	# sleeping while the visual has already been restored to idle.
 	if _state.is_sleeping():
 		return true
 	_cancel_move_tween()
@@ -94,8 +91,6 @@ func start_autonomous_move(mouse_is_idle: bool) -> void:
 	if not _pet.begin_progressive_move():
 		return
 	var start: Vector2i = _window_service.window_position()
-	# Keep the visible pet on screen rather than the whole window: the window
-	# can be larger than the pet so it never resizes during actions.
 	var visible_bounds: Rect2 = _pet.get_visual_bounds_in_canvas()
 	var min_x := usable.position.x - floori(visible_bounds.position.x)
 	var max_x := usable.end.x - ceili(visible_bounds.end.x)

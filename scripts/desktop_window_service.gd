@@ -7,7 +7,6 @@ var _click_through: RefCounted
 var _click_through_error_reported := false
 
 
-## A window region larger than any pet window, so it never clips rendering.
 static func unclipped_region() -> PackedVector2Array:
 	return PackedVector2Array([
 		Vector2(0, 0), Vector2(16384, 0), Vector2(16384, 16384), Vector2(0, 16384),
@@ -97,9 +96,7 @@ func enable_native_click_through() -> bool:
 	return _click_through != null
 
 
-## Godot cannot hide its main window, so a closed pet's empty window moves
-## off every screen and, with the native extension, turns fully transparent
-## and lets clicks through.
+## Godot cannot hide its main window, so a closed pet's window moves off screen.
 func conceal_window() -> void:
 	set_window_position(CONCEALED_POSITION)
 	if enable_native_click_through():
@@ -108,7 +105,6 @@ func conceal_window() -> void:
 		_click_through.set_click_through(handle, true)
 
 
-## Undoes conceal_window; the pet then places the window itself.
 func reveal_window() -> void:
 	if enable_native_click_through():
 		set_window_opacity(255)
@@ -125,8 +121,8 @@ func uses_native_click_through() -> bool:
 func set_mouse_interactive(interactive: bool) -> void:
 	if _click_through == null:
 		return
-	# Called every frame: Godot rebuilds the extended window style when some
-	# window flags change, so the native call also restores dropped bits.
+	# Godot rebuilds the extended window style when some window flags change,
+	# so this native call also restores bits Godot dropped.
 	var handle := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
 	if not bool(_click_through.set_click_through(handle, not interactive)) \
 			and not _click_through_error_reported:
@@ -149,12 +145,10 @@ func apply_interaction_polygon(
 ) -> void:
 	window.mouse_passthrough = false
 	if _click_through != null:
-		# On Windows the passthrough polygon becomes a window region, which also
-		# clips rendering one frame ahead of the presented image. Native
-		# click-through keeps the whole transparent window drawable instead.
-		# Godot clears a region with SetWindowRgn(nullptr, TRUE); that forced
-		# redraw shows a gray frame while the click-through style toggles, so
-		# set an oversized region once (Godot applies polygons without redraw).
+		# On Windows a passthrough polygon becomes a window region that clips
+		# rendering one frame ahead of the presented image, and Godot clears a
+		# region with SetWindowRgn(nullptr, TRUE), whose forced redraw flashes
+		# gray. An oversized region set once avoids both.
 		var region := unclipped_region()
 		if window.mouse_passthrough_polygon != region:
 			window.mouse_passthrough_polygon = region

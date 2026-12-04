@@ -282,7 +282,6 @@ func _finish_window_setup() -> void:
 	_refresh_task_reminder_badge(true)
 
 
-# Resizing a layered Windows window at runtime can flash a blank frame.
 func _reserve_one_window_size_for_every_action() -> void:
 	pet.fixed_window_resizing.connect(_hide_window_while_resizing)
 	pet.use_fixed_window(true)

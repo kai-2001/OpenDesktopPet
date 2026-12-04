@@ -95,7 +95,6 @@ func play_for_action(action: String) -> void:
 		"drink":
 			_play_transient("water")
 		"sleep":
-			# The persistent sleep visuals start when PetState enters sleep.
 			pass
 		_:
 			_stop_transient_effects()

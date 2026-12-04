@@ -1,22 +1,15 @@
 class_name CharacterGeometryCache
 extends RefCounted
 
-# Remembers the fixed-window envelope measured for each character pack.
-# Measuring decodes every frame of every action, which took over a second for
-# large packs on each switch, so the envelope is reused while none of the
-# pack's files, the measuring code or the app version changed.
-
 const CACHE_PATH := "user://character_geometry_cache.json"
 const FORMAT := 1
 
 
-## `inputs` lists the measuring code's own parameters, so changing them
-## invalidates every cached envelope.
-static func signature(pack_root: String, inputs: Array) -> String:
+static func signature(pack_root: String, measuring_parameters: Array) -> String:
 	var parts: Array[String] = [
 		String(ProjectSettings.get_setting("application/config/version", "")),
 	]
-	for value: Variant in inputs:
+	for value: Variant in measuring_parameters:
 		parts.append(str(value))
 	for path: String in _pack_files(pack_root):
 		parts.append("%s|%d|%d" % [
@@ -25,7 +18,6 @@ static func signature(pack_root: String, inputs: Array) -> String:
 	return "\n".join(parts).sha256_text()
 
 
-## Returns the cached envelope as a Rect2, or null when it must be measured.
 static func lookup(character_id: String, pack_signature: String) -> Variant:
 	var entry: Variant = _read_packs().get(character_id)
 	if entry is not Dictionary or String(entry.get("signature", "")) != pack_signature:

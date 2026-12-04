@@ -3,8 +3,6 @@ extends Node2D
 
 signal action_completed(request_id: int, requested_action: String, success: bool)
 signal interaction_region_changed(polygon: PackedVector2Array)
-## Emitted right before a fixed-window resize, so the window can be hidden
-## while Windows has no rendered frame for the new size.
 signal fixed_window_resizing
 
 const PetHitboxCalculatorScript = preload("res://scripts/pet_hitbox_calculator.gd")
@@ -13,12 +11,7 @@ const PetEffectControllerScript = preload("res://scripts/pet_effect_controller.g
 const PetVisualScaleScript = preload("res://scripts/pet_visual_scale.gd")
 const CharacterGeometryCacheScript = preload("res://scripts/character_geometry_cache.gd")
 const FRAME_VIEWPORT_PADDING := 2.0
-# Idle breathing, action pulses and drag sway draw slightly past a frame's
-# resting bounds; keep that much extra room in the fixed window.
 const FIXED_WINDOW_MOTION_MARGIN := 0.06
-# Bump when _measure_fixed_window_envelope changes, so cached envelopes from
-# the old measurement are measured again.
-const FIXED_WINDOW_GEOMETRY_VERSION := 1
 
 var _profile = CharacterPackProfileScript.new()
 var _hitbox_calculator = PetHitboxCalculatorScript.new()
@@ -246,10 +239,8 @@ func _stop_current_animation(restore_idle: bool) -> void:
 		_restore_idle()
 
 
-## Keeps the native window at one size that fits every action at the largest
-## visual scale. Used with native click-through, where empty window areas pass
-## clicks through: resizing a layered window in the same frame as a texture or
-## glyph upload makes Windows show one blank, semi-transparent white frame.
+## Resizing a layered window in the same frame as a texture or glyph upload
+## makes Windows show one blank, semi-transparent white frame.
 func use_fixed_window(enabled: bool) -> void:
 	if _fixed_window == enabled:
 		return
@@ -259,10 +250,9 @@ func use_fixed_window(enabled: bool) -> void:
 
 
 func _reserve_fixed_window() -> void:
-	# Measure from the base canvas origin; frame bounds are canvas coordinates.
 	_restore_base_geometry(false)
 	var pack_signature := CharacterGeometryCacheScript.signature(_profile.pack_root(), [
-		FIXED_WINDOW_GEOMETRY_VERSION, PetVisualScaleScript.MAX_VALUE, _home_position,
+		PetVisualScaleScript.MAX_VALUE, _home_position,
 	])
 	var envelope: Variant = CharacterGeometryCacheScript.lookup(
 		get_character_id(), pack_signature
@@ -279,9 +269,11 @@ func _reserve_fixed_window() -> void:
 			bounds.size.x * FIXED_WINDOW_MOTION_MARGIN,
 			bounds.size.y * FIXED_WINDOW_MOTION_MARGIN
 		))
-		# The reserved window becomes the base, so later action envelopes fit
-		# inside it and neither the window size nor the canvas offset changes.
 		_capture_base_geometry()
+	_reshow_current_action_with_fresh_geometry()
+
+
+func _reshow_current_action_with_fresh_geometry() -> void:
 	var action := _current_action
 	if action.is_empty():
 		action = "drag" if _dragging else "idle"
@@ -289,9 +281,6 @@ func _reserve_fixed_window() -> void:
 	_show_action_frame(action, _current_frame_index())
 
 
-## Decodes every frame of every action, facing both ways at the largest scale,
-## and returns the canvas rect that holds all of them, or null when no frame
-## has visible pixels.
 func _measure_fixed_window_envelope() -> Variant:
 	var saved_scale := scale
 	var saved_rotation := rotation
@@ -330,19 +319,10 @@ func _restore_base_geometry(resize_window := true) -> void:
 	var window := get_window()
 	var root_canvas := get_parent() as Node2D
 	if root_canvas:
-		# A previous oversized frame may have shifted the root canvas. Move the
-		# native window by the inverse correction while preserving the exact
-		# desktop-space canvas origin. Keeping the fractional remainder on the
-		# canvas prevents subpixel rounding from accumulating between frames.
 		if window and not root_canvas.position.is_equal_approx(_base_root_position):
-			var desktop_canvas_origin := (
-				Vector2(window.position) + root_canvas.position
+			_offset_canvas_without_moving_it_on_desktop(
+				window, root_canvas, _base_root_position
 			)
-			window.position = Vector2i(
-				roundi(desktop_canvas_origin.x - _base_root_position.x),
-				roundi(desktop_canvas_origin.y - _base_root_position.y)
-			)
-			root_canvas.position = desktop_canvas_origin - Vector2(window.position)
 	if resize_window and window \
 			and _base_window_size.x > 0 and _base_window_size.y > 0:
 		_set_window_size(window, _base_window_size)
@@ -438,13 +418,7 @@ func set_visual_size(value: float) -> void:
 		return
 	_visual_size = normalized
 	scale = Vector2.ONE * _visual_size
-	# Scaling invalidates the active action envelope. Recalculate the complete
-	# animation once so subsequent frames remain geometry-only image swaps.
-	var action := _current_action
-	if action.is_empty():
-		action = "drag" if _dragging else "idle"
-	_geometry_action = ""
-	_show_action_frame(action, _current_frame_index())
+	_reshow_current_action_with_fresh_geometry()
 
 
 func contains_point(point_in_canvas: Vector2) -> bool:
@@ -480,10 +454,6 @@ func contains_point(point_in_canvas: Vector2) -> bool:
 func get_visual_bounds_in_canvas() -> Rect2:
 	if not is_instance_valid(_sprite) or _sprite.texture == null:
 		return Rect2(position, Vector2.ONE)
-	# Use the opaque sprite contour rather than the full texture rectangle.
-	# The animation sheets contain transparent padding, which previously made
-	# the pet stop noticeably above the taskbar even though the window itself
-	# had already reached the usable-screen boundary.
 	var visible_polygon := get_interaction_polygon()
 	if not visible_polygon.is_empty():
 		var visible_bounds := Rect2(visible_polygon[0], Vector2.ZERO)
@@ -524,8 +494,7 @@ func play_action(requested_action: String, request_id := 0) -> void:
 		_play_codex_sleep_transition(request_id)
 		return
 	var action := _resolve_action(requested_action)
-	# Codex Pet has no native care animations, so compose them from idle plus
-	# shared overlays. Native character packs keep their original actions.
+	# Codex Pet sheets have no care rows; care plays idle under shared overlays.
 	if _profile.is_codex_pet() and requested_action in ["eat", "drink", "sleep"]:
 		action = "idle"
 	elif requested_action == "work":
@@ -659,10 +628,12 @@ func get_drag_anchor() -> Variant:
 	var anchor: Variant = _profile.drag_anchor()
 	var root_canvas := get_parent() as Node2D
 	if anchor is Vector2 and root_canvas:
-		# Packs give the anchor on the canvas; the input controller needs it in
-		# window coordinates, which differ once the canvas is offset.
-		return anchor + root_canvas.position
+		return _canvas_to_window(anchor, root_canvas)
 	return anchor
+
+
+func _canvas_to_window(point_in_canvas: Vector2, root_canvas: Node2D) -> Vector2:
+	return point_in_canvas + root_canvas.position
 
 
 func get_pack_root() -> String:
@@ -754,8 +725,6 @@ func _activate_action_geometry(
 	frame: int,
 	definition: Dictionary
 ) -> void:
-	# Return to the common canvas origin once at the action boundary. The
-	# native window may remain large until the new action envelope is known.
 	_restore_base_geometry(false)
 	var envelope := Rect2()
 	var has_bounds := false
@@ -1036,37 +1005,34 @@ func _fit_window_to_bounds(visible_bounds: Rect2) -> void:
 		ceili(required_end.x - required_start.x),
 		ceili(required_end.y - required_start.y)
 	)
-	# When content extends past the left or top edge, move the native window
-	# outward and shift the whole scene by the opposite amount. This grows the
-	# transparent canvas without making the pet jump on the desktop.
 	if required_start != Vector2.ZERO:
 		var root_canvas := get_parent() as Node2D
 		if root_canvas:
-			var desktop_canvas_origin := (
-				Vector2(window.position) + root_canvas.position
+			_offset_canvas_without_moving_it_on_desktop(
+				window, root_canvas, root_canvas.position - required_start
 			)
-			var ideal_window_position := Vector2(window.position) + required_start
-			window.position = Vector2i(
-				roundi(ideal_window_position.x),
-				roundi(ideal_window_position.y)
-			)
-			root_canvas.position = desktop_canvas_origin - Vector2(window.position)
 	_set_window_size(window, required_size)
 
 
+func _offset_canvas_without_moving_it_on_desktop(
+	window: Window, root_canvas: Node2D, canvas_offset: Vector2
+) -> void:
+	var desktop_canvas_origin := Vector2(window.position) + root_canvas.position
+	var window_position := desktop_canvas_origin - canvas_offset
+	window.position = Vector2i(roundi(window_position.x), roundi(window_position.y))
+	root_canvas.position = desktop_canvas_origin - Vector2(window.position)
+
+
 func _set_window_size(window: Window, required_size: Vector2i) -> void:
-	# Skip no-op assignments: each native resize risks a blank frame.
 	if window.size == required_size and window.content_scale_size == required_size:
 		return
 	if _fixed_window:
 		fixed_window_resizing.emit()
-	# The project uses a fixed base viewport. Keep the logical canvas in sync
-	# with a grown native window so oversized frames gain drawable space instead
-	# of being stretched and clipped inside the original 280x320 canvas.
+	# With a fixed base viewport, Godot stretches the canvas into a resized
+	# window unless content_scale_size grows with it.
 	window.content_scale_size = required_size
-	# Apply the native size last. On Windows, changing the logical content size
-	# can asynchronously reconcile the native dimensions; this final assignment
-	# prevents intermediate width/height combinations during the action.
+	# On Windows, changing content_scale_size can asynchronously resize the native
+	# window; setting the size last avoids intermediate dimensions.
 	window.size = required_size
 
 

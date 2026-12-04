@@ -57,10 +57,12 @@ func process() -> void:
 	if _dragging and mouse != _last_drag_mouse:
 		_update_drag_position(mouse)
 	var over_pet := _is_over_pet(mouse)
-	# Keep the window clickable for a whole press so a fast drag cannot slip
-	# outside the sprite and hand the button release to another program.
-	_window_service.set_mouse_interactive(_dragging or _left_press_pending or over_pet)
+	_window_service.set_mouse_interactive(over_pet or _is_press_in_progress())
 	_update_cursor(over_pet)
+
+
+func _is_press_in_progress() -> bool:
+	return _dragging or _left_press_pending
 
 
 func handle_input(event: InputEvent) -> void:
@@ -233,8 +235,10 @@ func _is_over_pet(global_mouse: Vector2i) -> bool:
 	var local_mouse := Vector2(global_mouse - _window_service.window_position())
 	if bool(_speech_overlay_at.call(local_mouse)) or _pet.contains_point(local_mouse):
 		return true
-	# Also accept the sprite outline the polygon fallback uses, so soft edges
-	# and small gaps stay clickable instead of handing the press to the desktop.
+	return _is_within_sprite_outline(local_mouse)
+
+
+func _is_within_sprite_outline(local_mouse: Vector2) -> bool:
 	return Geometry2D.is_point_in_polygon(local_mouse, _pet.get_interaction_polygon())
 
 
