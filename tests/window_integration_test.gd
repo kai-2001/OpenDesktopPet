@@ -315,8 +315,8 @@ func _init() -> void:
 	await process_frame
 	var hidden_speech_point := bubble_rect.position + Vector2(10, 10)
 	_assert_true(
-		not _native_hit_region_has(main, hidden_speech_point),
-		"hidden speech area is removed from the native hit region"
+		not main._is_interactive_overlay_at(hidden_speech_point),
+		"a hidden speech bubble no longer takes clicks, wherever the pet's own body is"
 	)
 	_assert_true(
 		_native_hit_region_has(main, main.pet.global_position),
