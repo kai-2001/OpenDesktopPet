@@ -41,10 +41,26 @@ try {
     Assert-Installer (-not $extensionText.Contains('last_assistant_message')) `
         'Pi extension must not forward assistant content.'
 
+    $sourceExtensionHash = (Get-FileHash -LiteralPath (Join-Path $projectRoot 'tools\pi_agent_notify.ts') -Algorithm SHA256).Hash
+    Assert-Installer ((Get-Content -LiteralPath $markerPath -Raw).Trim() -eq $sourceExtensionHash) `
+        'The install record must hold the installed extension hash.'
     & $installerPath | Out-Null
-    Assert-Installer ((Get-Content -LiteralPath $extensionPath -Raw -Encoding UTF8).Contains(
-        'OpenDesktopPet Pi notification extension'
-    )) 'Reinstalling the Pi extension must remain idempotent.'
+    Assert-Installer ((Get-FileHash -LiteralPath $extensionPath -Algorithm SHA256).Hash -eq $sourceExtensionHash) `
+        'Reinstalling the Pi extension must remain idempotent.'
+    Assert-Installer (@(Get-ChildItem -LiteralPath (Split-Path -Parent $extensionPath) `
+        -Filter 'open-desktop-pet.ts.open-desktop-pet-backup-*.ts' -File).Count -eq 0) `
+        'Reinstalling must recognize the recorded extension instead of backing it up.'
+
+    foreach ($legacyHeader in @('/* OpenDesktopPet Pi notification extension', '/* OpenDesktopPet Pi Codex notification extension')) {
+        Set-Content -LiteralPath $extensionPath -Value "$legacyHeader */`nold" -Encoding UTF8
+        Set-Content -LiteralPath $markerPath -Value 'OpenDesktopPet Pi notification extension' -Encoding ASCII
+        & $installerPath | Out-Null
+        Assert-Installer (@(Get-ChildItem -LiteralPath (Split-Path -Parent $extensionPath) `
+            -Filter 'open-desktop-pet.ts.open-desktop-pet-backup-*.ts' -File).Count -eq 0) `
+            "An extension installed by an older build ($legacyHeader) is still recognized."
+        Assert-Installer ((Get-FileHash -LiteralPath $extensionPath -Algorithm SHA256).Hash -eq $sourceExtensionHash) `
+            "An extension installed by an older build ($legacyHeader) is replaced."
+    }
 
     & $installerPath -Uninstall | Out-Null
     Assert-Installer (-not (Test-Path -LiteralPath $extensionPath)) `

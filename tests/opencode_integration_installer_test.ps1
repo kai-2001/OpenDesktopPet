@@ -51,10 +51,24 @@ try {
     Assert-Installer ($bridgeText.Contains('target_app = ''vscode''')) `
         'The OpenCode bridge must keep VS Code fallback routing.'
 
+    $sourcePluginHash = (Get-FileHash -LiteralPath (Join-Path $projectRoot 'tools\opencode_notify_plugin.js') -Algorithm SHA256).Hash
+    Assert-Installer ((Get-Content -LiteralPath $markerPath -Raw).Trim() -eq $sourcePluginHash) `
+        'The install record must hold the installed plugin hash.'
     & $installerPath | Out-Null
-    Assert-Installer ((Get-Content -LiteralPath $pluginPath -Raw -Encoding UTF8).Contains(
-        'OpenDesktopPet OpenCode notification plugin'
-    )) 'Reinstalling the OpenCode plugin must remain idempotent.'
+    Assert-Installer ((Get-FileHash -LiteralPath $pluginPath -Algorithm SHA256).Hash -eq $sourcePluginHash) `
+        'Reinstalling the OpenCode plugin must remain idempotent.'
+    Assert-Installer (@(Get-ChildItem -LiteralPath (Split-Path -Parent $pluginPath) `
+        -Filter 'open-desktop-pet.js.open-desktop-pet-backup-*.js' -File).Count -eq 0) `
+        'Reinstalling must recognize the recorded plugin instead of backing it up.'
+
+    Set-Content -LiteralPath $pluginPath -Value "// OpenDesktopPet OpenCode notification plugin`nold" -Encoding UTF8
+    Set-Content -LiteralPath $markerPath -Value '1' -Encoding ASCII
+    & $installerPath | Out-Null
+    Assert-Installer (@(Get-ChildItem -LiteralPath (Split-Path -Parent $pluginPath) `
+        -Filter 'open-desktop-pet.js.open-desktop-pet-backup-*.js' -File).Count -eq 0) `
+        'A plugin installed by an older build is still recognized as the pet''s own.'
+    Assert-Installer ((Get-FileHash -LiteralPath $pluginPath -Algorithm SHA256).Hash -eq $sourcePluginHash) `
+        'A plugin installed by an older build is replaced.'
 
     & $installerPath -Uninstall | Out-Null
     Assert-Installer (-not (Test-Path -LiteralPath $pluginPath)) 'OpenCode plugin was not removed.'

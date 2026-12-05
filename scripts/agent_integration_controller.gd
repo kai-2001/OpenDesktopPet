@@ -22,8 +22,6 @@ const GEMINI_CLI_INSTALL_MARKER := "open_desktop_pet_gemini_cli_installed.txt"
 const AGY_INSTALL_MARKER := "open_desktop_pet_antigravity_cli_installed.txt"
 const PI_INSTALL_MARKER := "open_desktop_pet_pi_installed.txt"
 const PI_EXTENSION_FILE_NAME := "open-desktop-pet.ts"
-const PI_EXTENSION_MARKER := "OpenDesktopPet Pi notification extension"
-const LEGACY_PI_EXTENSION_MARKER := "OpenDesktopPet Pi Codex notification extension"
 const CODEX_HOOK_CONFIG_FILE_NAME := "hooks.json"
 const CODEX_STOP_SCRIPT_FILE_NAME := "codex_stop_notify.ps1"
 const COPILOT_NOTIFY_TOOL_FILE_NAME := "vscode_agent_notify.ps1"
@@ -34,6 +32,7 @@ const CODEX_QUERY_RETRY_DELAY_MS := 1000
 const COPILOT_HOOK_CONFIG_FILE_NAME := "open-desktop-pet.json"
 const COPILOT_NOTIFY_SCRIPT_FILE_NAME := "vscode_copilot_notify.ps1"
 const OPENCODE_PLUGIN_FILE_NAME := "open-desktop-pet.js"
+const OPENCODE_PLUGIN_TOOL_FILE_NAME := "opencode_notify_plugin.js"
 const OPENCODE_NOTIFY_SCRIPT_FILE_NAME := "opencode_notify.ps1"
 const CLAUDE_CODE_NOTIFY_SCRIPT_FILE_NAME := "claude_code_notify.ps1"
 const CLAUDE_CODE_SETTINGS_FILE_NAME := "settings.json"
@@ -472,13 +471,14 @@ func is_opencode_configured() -> bool:
 		return false
 	if not _are_bridge_copies_current(integration_home, OPENCODE_NOTIFY_SCRIPT_FILE_NAME, OPENCODE_NOTIFY_SCRIPT_FILE_NAME):
 		return false
-	var plugin_path := _user_profile_path().path_join(
-		".config/opencode/plugins/%s" % OPENCODE_PLUGIN_FILE_NAME
-	)
-	var plugin_text := _read_text_file(plugin_path)
-	return plugin_text.contains("OpenDesktopPet OpenCode notification plugin") \
-		and plugin_text.contains(OPENCODE_NOTIFY_SCRIPT_FILE_NAME) \
-		and plugin_text.contains("session.idle")
+	return _is_installed_copy_current(_opencode_plugin_path(), OPENCODE_PLUGIN_TOOL_FILE_NAME)
+
+
+func _opencode_plugin_path() -> String:
+	var user_profile := _user_profile_path()
+	if user_profile.is_empty():
+		return ""
+	return user_profile.path_join(".config/opencode/plugins").path_join(OPENCODE_PLUGIN_FILE_NAME)
 
 
 func is_claude_code_configured() -> bool:
@@ -546,17 +546,7 @@ func is_pi_configured() -> bool:
 		return false
 	if not FileAccess.file_exists(integration_home.path_join(PI_INSTALL_MARKER)):
 		return false
-	if not FileAccess.file_exists(extension_path):
-		return false
-	if not _is_installed_copy_current(extension_path, PI_EXTENSION_TOOL_FILE_NAME):
-		return false
-	var extension_text := _read_text_file(extension_path)
-	return (
-		extension_text.contains(PI_EXTENSION_MARKER)
-		or extension_text.contains(LEGACY_PI_EXTENSION_MARKER)
-	) \
-		and extension_text.contains('pi.on("agent_settled"') \
-		and extension_text.contains('"pi_codex_terminal"')
+	return _is_installed_copy_current(extension_path, PI_EXTENSION_TOOL_FILE_NAME)
 
 
 func _expected_antigravity_cli_hook_command() -> String:
@@ -771,6 +761,9 @@ func _bridge_copies() -> Array:
 	var pi_extension_path := _pi_extension_path()
 	if not pi_extension_path.is_empty():
 		copies.append([pi_extension_path, PI_EXTENSION_TOOL_FILE_NAME])
+	var opencode_plugin_path := _opencode_plugin_path()
+	if not opencode_plugin_path.is_empty():
+		copies.append([opencode_plugin_path, OPENCODE_PLUGIN_TOOL_FILE_NAME])
 	return copies
 
 

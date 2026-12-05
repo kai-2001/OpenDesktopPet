@@ -1,4 +1,3 @@
-// OpenDesktopPet Pi notification extension
 // Pi fires agent_settled only after retries, compaction and queued follow-ups.
 
 import { createSocket } from "node:dgram";

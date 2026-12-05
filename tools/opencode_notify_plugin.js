@@ -1,4 +1,3 @@
-// OpenDesktopPet OpenCode notification plugin
 import { join } from "node:path"
 import { spawn } from "node:child_process"
 

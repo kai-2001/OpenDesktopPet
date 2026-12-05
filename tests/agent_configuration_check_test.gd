@@ -93,9 +93,7 @@ func _run() -> void:
 	_make_directory(_test_root.path_join(".config/opencode/plugins"))
 	_write(
 		_test_root.path_join(".config/opencode/plugins/open-desktop-pet.js"),
-		"// OpenDesktopPet OpenCode notification plugin\n" \
-			+ "const bridgePath = 'opencode_notify.ps1'\n" \
-			+ "session.idle"
+		_shipped("opencode_notify_plugin.js")
 	)
 	_assert_true(controller.is_opencode_configured(), "OpenCode plugin is detected")
 	_write(_test_root.path_join(".config/opencode/plugins/open-desktop-pet.js"), "// replaced")
