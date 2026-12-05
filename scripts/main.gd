@@ -82,6 +82,7 @@ var _status_tab
 var _settings_tab
 var _character_tab
 var _agent_notification_active := false
+var _pending_update_notice := ""
 var _active_agent_target_app := AgentIntegrationControllerScript.TARGET_VSCODE
 var _active_agent := "codex"
 
@@ -233,8 +234,9 @@ func say(text: String, seconds := 6.0, agent_priority := false) -> void:
 		bubble_tail.visible = false
 		_refresh_interaction_polygon()
 		if agent_priority:
-			_agent_notification_active = false
-			_say_deferred_due_reminders()
+			_end_agent_notification()
+		else:
+			_say_pending_update_notice()
 
 
 func _restore_from_system_minimize() -> void:
@@ -405,7 +407,16 @@ func _setup_update_check() -> void:
 
 
 func _on_update_found(version: String) -> void:
-	say("有新版本 v%s，可以到詳細面板的「設定」頁更新。" % version, 8.0)
+	_pending_update_notice = "有新版本 v%s，可以到詳細面板的「設定」頁更新。" % version
+	_say_pending_update_notice()
+
+
+func _say_pending_update_notice() -> void:
+	if _pending_update_notice.is_empty() or _agent_notification_active:
+		return
+	var notice := _pending_update_notice
+	_pending_update_notice = ""
+	say(notice, 8.0)
 
 
 func _on_update_installed(version: String) -> void:
@@ -476,9 +487,16 @@ func _dismiss_active_agent_notification() -> void:
 	_bubble_token += 1
 	bubble.visible = false
 	bubble_tail.visible = false
-	_agent_notification_active = false
 	_refresh_interaction_polygon()
+	_end_agent_notification()
+
+
+func _end_agent_notification() -> void:
+	_agent_notification_active = false
+	var token_before_reminders := _bubble_token
 	_say_deferred_due_reminders()
+	if _bubble_token == token_before_reminders:
+		_say_pending_update_notice()
 
 
 func _show_state_message(key: String, fallback: String) -> void:

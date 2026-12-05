@@ -95,6 +95,20 @@ func _init() -> void:
 		main.bubble.visible and _bubble_text(main) == "・%s 時間到整合測試" % due_time,
 		"a reminder held back by an Agent notification is said afterwards"
 	)
+	main._agent_notification_active = true
+	main.say("Agent 通知期間", 60.0, true)
+	await process_frame
+	await process_frame
+	main._on_update_found("99.0.0")
+	await process_frame
+	_assert_equal(_bubble_text(main), "Agent 通知期間", "an update notice waits for the Agent notification")
+	main._dismiss_active_agent_notification()
+	await process_frame
+	await process_frame
+	_assert_true(
+		main.bubble.visible and _bubble_text(main).contains("v99.0.0"),
+		"an update notice held back by an Agent notification is said afterwards"
+	)
 	main._task_reminder_coordinator.set_status(
 		String(timed_reminder.get("id", "")), "done"
 	)
