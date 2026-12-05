@@ -13,6 +13,7 @@ signal focus_mode_toggled(enabled: bool)
 signal update_auto_check_toggled(enabled: bool)
 signal update_check_requested
 signal update_release_page_requested
+signal update_install_requested
 signal update_skip_requested
 signal visual_scale_previewed(value: float)
 signal visual_scale_changed(value: float)
@@ -273,6 +274,7 @@ func build(tabs: TabContainer) -> Dictionary:
 		"update_auto_check_box": update_refs["auto_check_box"],
 		"update_status_label": update_refs["status_label"],
 		"update_check_button": update_refs["check_button"],
+		"update_install_button": update_refs["install_button"],
 		"update_release_page_button": update_refs["release_page_button"],
 		"update_skip_button": update_refs["skip_button"],
 	}
@@ -306,7 +308,8 @@ func _build_update_section(settings_content: VBoxContainer) -> Dictionary:
 	var privacy_hint: Label = _new_label(
 		"預設關閉。檢查時只會向 GitHub 查詢最新的版本號，不會傳送你的設定、存檔、"
 			+ "角色、Agent 資料或任何識別資訊；GitHub 仍會看到你的 IP 位址。"
-			+ "桌寵只會開啟本專案的 GitHub 下載頁，不會自行下載或安裝。",
+			+ "只有按下「下載並更新」時，才會從本專案的 GitHub Release 下載新版本，"
+			+ "核對 SHA-256 後替換桌寵所在資料夾的程式檔；存檔與設定不受影響。",
 		13,
 		_details_color("#68747a", "#9da1a6")
 	)
@@ -327,11 +330,18 @@ func _build_update_section(settings_content: VBoxContainer) -> Dictionary:
 	_apply_secondary_button_style(check_button)
 	check_button.pressed.connect(func() -> void: update_check_requested.emit())
 	button_row.add_child(check_button)
+	var install_button := Button.new()
+	install_button.text = "下載並更新"
+	install_button.custom_minimum_size = Vector2(110, 38)
+	install_button.visible = false
+	_apply_primary_button_style(install_button)
+	install_button.pressed.connect(func() -> void: update_install_requested.emit())
+	button_row.add_child(install_button)
 	var release_page_button := Button.new()
 	release_page_button.text = "前往下載頁"
 	release_page_button.custom_minimum_size = Vector2(110, 38)
 	release_page_button.visible = false
-	_apply_primary_button_style(release_page_button)
+	_apply_secondary_button_style(release_page_button)
 	release_page_button.pressed.connect(
 		func() -> void: update_release_page_requested.emit()
 	)
@@ -349,6 +359,7 @@ func _build_update_section(settings_content: VBoxContainer) -> Dictionary:
 		"auto_check_box": auto_check_box,
 		"status_label": status_label,
 		"check_button": check_button,
+		"install_button": install_button,
 		"release_page_button": release_page_button,
 		"skip_button": skip_button,
 	}

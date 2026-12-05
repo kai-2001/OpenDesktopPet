@@ -116,12 +116,13 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:HBoxContainer = visible=true
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:HBoxContainer/0:Label = visible=true text=桌寵幀率（FPS） color=30383cff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:HBoxContainer/1:OptionButton = visible=true disabled=false pressed=false text=30 FPS selected=1
-  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/20:Label = visible=true text=預設關閉。檢查時只會向 GitHub 查詢最新的版本號，不會傳送你的設定、存檔、角色、Agent 資料或任何識別資訊；GitHub 仍會看到你的 IP 位址。桌寵只會開啟本專案的 GitHub 下載頁，不會自行下載或安裝。 color=68747aff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/20:Label = visible=true text=預設關閉。檢查時只會向 GitHub 查詢最新的版本號，不會傳送你的設定、存檔、角色、Agent 資料或任何識別資訊；GitHub 仍會看到你的 IP 位址。只有按下「下載並更新」時，才會從本專案的 GitHub Release 下載新版本，核對 SHA-256 後替換桌寵所在資料夾的程式檔；存檔與設定不受影響。 color=68747aff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/21:Label = visible=true text=尚未檢查。 color=238b9dff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer = visible=true
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/0:Button = visible=true disabled=false pressed=false text=立即檢查
-  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/1:Button = visible=false disabled=false pressed=false text=前往下載頁
-  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/2:Button = visible=false disabled=false pressed=false text=略過這個版本
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/1:Button = visible=false disabled=false pressed=false text=下載並更新
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/2:Button = visible=false disabled=false pressed=false text=前往下載頁
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/3:Button = visible=false disabled=false pressed=false text=略過這個版本
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:Label = visible=true text=控制整個桌寵的更新率（15–60）；30 FPS 適合日常使用，降低可省電。 color=68747aff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HSeparator = visible=true
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:HBoxContainer = visible=true
@@ -349,7 +350,7 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/18:HBoxContainer/0:Label = visible=true text=版本更新 color=d4d4d4ff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/18:HBoxContainer/1:Label = visible=true text=目前版本 v<version> color=9da1a6ff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:HBoxContainer/0:Label = visible=true text=桌寵幀率（FPS） color=d4d4d4ff
-  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/20:Label = visible=true text=預設關閉。檢查時只會向 GitHub 查詢最新的版本號，不會傳送你的設定、存檔、角色、Agent 資料或任何識別資訊；GitHub 仍會看到你的 IP 位址。桌寵只會開啟本專案的 GitHub 下載頁，不會自行下載或安裝。 color=9da1a6ff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/20:Label = visible=true text=預設關閉。檢查時只會向 GitHub 查詢最新的版本號，不會傳送你的設定、存檔、角色、Agent 資料或任何識別資訊；GitHub 仍會看到你的 IP 位址。只有按下「下載並更新」時，才會從本專案的 GitHub Release 下載新版本，核對 SHA-256 後替換桌寵所在資料夾的程式檔；存檔與設定不受影響。 color=9da1a6ff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/21:Label = visible=true text=尚未檢查。 color=4fc1ffff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:Label = visible=true text=控制整個桌寵的更新率（15–60）；30 FPS 適合日常使用，降低可省電。 color=9da1a6ff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:HBoxContainer/0:Label = visible=true text=詳細面板主題 color=d4d4d4ff
@@ -429,7 +430,7 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/18:HBoxContainer/0:Label = visible=true text=版本更新 color=30383cff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/18:HBoxContainer/1:Label = visible=true text=目前版本 v<version> color=68747aff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:HBoxContainer/0:Label = visible=true text=桌寵幀率（FPS） color=30383cff
-  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/20:Label = visible=true text=預設關閉。檢查時只會向 GitHub 查詢最新的版本號，不會傳送你的設定、存檔、角色、Agent 資料或任何識別資訊；GitHub 仍會看到你的 IP 位址。桌寵只會開啟本專案的 GitHub 下載頁，不會自行下載或安裝。 color=68747aff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/20:Label = visible=true text=預設關閉。檢查時只會向 GitHub 查詢最新的版本號，不會傳送你的設定、存檔、角色、Agent 資料或任何識別資訊；GitHub 仍會看到你的 IP 位址。只有按下「下載並更新」時，才會從本專案的 GitHub Release 下載新版本，核對 SHA-256 後替換桌寵所在資料夾的程式檔；存檔與設定不受影響。 color=68747aff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/21:Label = visible=true text=尚未檢查。 color=238b9dff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:Label = visible=true text=控制整個桌寵的更新率（15–60）；30 FPS 適合日常使用，降低可省電。 color=68747aff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:HBoxContainer/0:Label = visible=true text=詳細面板主題 color=30383cff
@@ -722,6 +723,7 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/0:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/1:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/2:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/3:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:Label removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HSeparator removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:HBoxContainer removed
@@ -938,12 +940,13 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:HBoxContainer = visible=true
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:HBoxContainer/0:Label = visible=true text=桌寵幀率（FPS） color=30383cff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:HBoxContainer/1:OptionButton = visible=true disabled=false pressed=false text=60 FPS selected=2
-  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/20:Label = visible=true text=預設關閉。檢查時只會向 GitHub 查詢最新的版本號，不會傳送你的設定、存檔、角色、Agent 資料或任何識別資訊；GitHub 仍會看到你的 IP 位址。桌寵只會開啟本專案的 GitHub 下載頁，不會自行下載或安裝。 color=68747aff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/20:Label = visible=true text=預設關閉。檢查時只會向 GitHub 查詢最新的版本號，不會傳送你的設定、存檔、角色、Agent 資料或任何識別資訊；GitHub 仍會看到你的 IP 位址。只有按下「下載並更新」時，才會從本專案的 GitHub Release 下載新版本，核對 SHA-256 後替換桌寵所在資料夾的程式檔；存檔與設定不受影響。 color=68747aff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/21:Label = visible=true text=尚未檢查。 color=238b9dff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer = visible=true
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/0:Button = visible=true disabled=false pressed=false text=立即檢查
-  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/1:Button = visible=false disabled=false pressed=false text=前往下載頁
-  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/2:Button = visible=false disabled=false pressed=false text=略過這個版本
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/1:Button = visible=false disabled=false pressed=false text=下載並更新
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/2:Button = visible=false disabled=false pressed=false text=前往下載頁
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/3:Button = visible=false disabled=false pressed=false text=略過這個版本
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:Label = visible=true text=控制整個桌寵的更新率（15–60）；30 FPS 適合日常使用，降低可省電。 color=68747aff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HSeparator = visible=true
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:HBoxContainer = visible=true
@@ -1167,6 +1170,7 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/0:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/1:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/2:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/22:HBoxContainer/3:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:Label removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HSeparator removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:HBoxContainer removed

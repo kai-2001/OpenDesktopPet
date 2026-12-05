@@ -400,11 +400,16 @@ func _setup_update_check() -> void:
 	_update_check_coordinator.name = "UpdateCheckCoordinator"
 	_settings_tab.set_update_check(_update_check_coordinator)
 	_update_check_coordinator.update_found.connect(_on_update_found)
+	_update_check_coordinator.update_installed.connect(_on_update_installed)
 	add_child(_update_check_coordinator)
 
 
 func _on_update_found(version: String) -> void:
-	say("有新版本 v%s，可以到詳細面板的「設定」頁前往下載。" % version, 8.0)
+	say("有新版本 v%s，可以到詳細面板的「設定」頁更新。" % version, 8.0)
+
+
+func _on_update_installed(version: String) -> void:
+	say("v%s 安裝好了，馬上換成新版本～" % version, 8.0)
 
 
 func _setup_autostart_service() -> void:

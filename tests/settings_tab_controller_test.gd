@@ -42,6 +42,7 @@ class FakeView:
 	signal update_auto_check_toggled(enabled: bool)
 	signal update_check_requested
 	signal update_release_page_requested
+	signal update_install_requested
 	signal update_skip_requested
 	signal visual_scale_previewed(value: float)
 	signal visual_scale_changed(value: float)
@@ -75,6 +76,7 @@ func _run() -> void:
 		"update_auto_check_box": CheckBox.new(),
 		"update_status_label": Label.new(),
 		"update_check_button": Button.new(),
+		"update_install_button": Button.new(),
 		"update_release_page_button": Button.new(),
 		"update_skip_button": Button.new(),
 	}

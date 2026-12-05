@@ -136,6 +136,15 @@ try {
 	}
 
 	$ErrorActionPreference = 'Continue'
+	$updateInstallerOutput =& $GodotExe --headless --path $projectRoot --script 'res://tests/update_installer_test.gd' 2>&1
+	$updateInstallerExitCode = $LASTEXITCODE
+	$ErrorActionPreference = $previousErrorActionPreference
+	$updateInstallerOutput | Write-Output
+	if ($updateInstallerExitCode -ne 0 -or -not ($updateInstallerOutput -match 'UPDATE_INSTALLER_TEST_OK')) {
+		throw 'Update installer validation failed.'
+	}
+
+	$ErrorActionPreference = 'Continue'
 	$cjkLineBreaksOutput =& $GodotExe --headless --path $projectRoot --script 'res://tests/cjk_line_breaks_test.gd' 2>&1
 	$cjkLineBreaksExitCode = $LASTEXITCODE
 	$ErrorActionPreference = $previousErrorActionPreference

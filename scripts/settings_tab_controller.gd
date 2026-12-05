@@ -7,7 +7,6 @@ const DEFAULT_TARGET_FPS := 30
 const TARGET_FPS_OPTIONS := [15, 30, 60]
 const DEFAULT_KEEP_SCREEN_ON := false
 const DEFAULT_FOCUS_MODE := false
-const UpdateCheckCoordinatorScript = preload("res://scripts/update_check_coordinator.gd")
 
 signal theme_changed
 
@@ -30,6 +29,7 @@ var _settings_feedback: Label
 var _update_auto_check_box: CheckBox
 var _update_status_label: Label
 var _update_check_button: Button
+var _update_install_button: Button
 var _update_release_page_button: Button
 var _update_skip_button: Button
 
@@ -88,6 +88,7 @@ func bind(view, refs: Dictionary) -> void:
 	view.update_auto_check_toggled.connect(_on_update_auto_check_toggled)
 	view.update_check_requested.connect(_on_update_check_requested)
 	view.update_release_page_requested.connect(_on_update_release_page_requested)
+	view.update_install_requested.connect(_on_update_install_requested)
 	view.update_skip_requested.connect(_on_update_skip_requested)
 	view.visual_scale_previewed.connect(_on_visual_scale_previewed)
 	view.visual_scale_changed.connect(_on_visual_scale_changed)
@@ -102,6 +103,7 @@ func bind(view, refs: Dictionary) -> void:
 	_update_auto_check_box = refs["update_auto_check_box"] as CheckBox
 	_update_status_label = refs["update_status_label"] as Label
 	_update_check_button = refs["update_check_button"] as Button
+	_update_install_button = refs["update_install_button"] as Button
 	_update_release_page_button = refs["update_release_page_button"] as Button
 	_update_skip_button = refs["update_skip_button"] as Button
 	refresh_update_ui()
@@ -125,6 +127,7 @@ func unbind() -> void:
 	_update_auto_check_box = null
 	_update_status_label = null
 	_update_check_button = null
+	_update_install_button = null
 	_update_release_page_button = null
 	_update_skip_button = null
 
@@ -145,16 +148,18 @@ func refresh_update_ui() -> void:
 		)
 	if is_instance_valid(_update_status_label):
 		_update_status_label.text = _update_check_coordinator.status_text()
-	var checking: bool = (
-		_update_check_coordinator.state == UpdateCheckCoordinatorScript.STATE_CHECKING
-	)
+	var busy: bool = _update_check_coordinator.is_busy()
 	if is_instance_valid(_update_check_button):
-		_update_check_button.disabled = checking
+		_update_check_button.disabled = busy
 	var has_update: bool = _update_check_coordinator.has_update()
+	if is_instance_valid(_update_install_button):
+		_update_install_button.visible = _update_check_coordinator.can_install_update()
+		_update_install_button.disabled = busy
 	if is_instance_valid(_update_release_page_button):
 		_update_release_page_button.visible = has_update
 	if is_instance_valid(_update_skip_button):
 		_update_skip_button.visible = has_update
+		_update_skip_button.disabled = busy
 
 
 func set_target_fps(value: int) -> void:
@@ -239,6 +244,11 @@ func _on_update_release_page_requested() -> void:
 	var url: String = _update_check_coordinator.release_page_url()
 	if not url.is_empty():
 		OS.shell_open(url)
+
+
+func _on_update_install_requested() -> void:
+	if _update_check_coordinator != null:
+		_update_check_coordinator.install_latest()
 
 
 func _on_update_skip_requested() -> void:

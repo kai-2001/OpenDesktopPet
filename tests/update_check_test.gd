@@ -16,6 +16,7 @@ func _run() -> void:
 	_test_versions()
 	_test_privacy_contract()
 	_test_response_evaluation()
+	_test_package_rules()
 	_test_coordinator()
 	await _test_schedule_ticks()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_settings_path))
@@ -106,6 +107,68 @@ func _test_response_evaluation() -> void:
 	)
 
 
+func _test_package_rules() -> void:
+	var success := HTTPRequest.RESULT_SUCCESS
+	var digest := "sha256:" + "ab".repeat(32)
+	var release := {
+		"tag_name": "v99.0.0",
+		"assets": [
+			{"name": "notes.txt", "digest": "sha256:" + "cd".repeat(32), "size": 10},
+			{"name": "OpenDesktopPet-v99.0.0-windows-x64.zip", "digest": digest, "size": 1234},
+		],
+	}
+	var available := ServiceScript.evaluate_response(success, 200, _json(release), "0.9.5")
+	_assert_true(available.get("package_sha256", "") == "AB".repeat(32), "the release zip digest is read")
+	_assert_true(available.get("package_size", 0) == 1234, "the release zip size is read")
+	release["assets"][1]["digest"] = "md5:1234"
+	available = ServiceScript.evaluate_response(success, 200, _json(release), "0.9.5")
+	_assert_true(available["status"] == ServiceScript.RESULT_AVAILABLE, "a release without a usable digest is still reported")
+	_assert_true(not available.has("package_sha256"), "a zip without a SHA-256 digest cannot be installed")
+	release["assets"][1]["digest"] = digest
+	release["assets"][1]["size"] = ServiceScript.MAX_PACKAGE_BYTES + 1
+	available = ServiceScript.evaluate_response(success, 200, _json(release), "0.9.5")
+	_assert_true(not available.has("package_sha256"), "an oversized zip cannot be installed")
+
+	_assert_true(
+		ServiceScript.package_url("v99.0.0")
+			== "https://github.com/kai-2001/OpenDesktopPet/releases/download/v99.0.0/OpenDesktopPet-v99.0.0-windows-x64.zip",
+		"the download address is rebuilt from the version"
+	)
+	_assert_true(ServiceScript.package_url("../evil").is_empty(), "invalid versions download nothing")
+
+	_assert_true(
+		ServiceScript.is_allowed_package_redirect("https://release-assets.githubusercontent.com/github-production-release-asset/1/2?sig=x"),
+		"GitHub's release asset host is followed"
+	)
+	for refused: String in [
+		"http://release-assets.githubusercontent.com/x",
+		"https://evil.example/githubusercontent.com",
+		"https://githubusercontent.com.evil.example/x",
+		"https://user@release-assets.githubusercontent.com/x",
+		"https://release-assets.githubusercontent.com:8443/x",
+		"https://.githubusercontent.com/x",
+	]:
+		_assert_true(not ServiceScript.is_allowed_package_redirect(refused), "refuses redirect to " + refused)
+
+	var redirected := HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED
+	var location := PackedStringArray(["Location: https://release-assets.githubusercontent.com/a"])
+	_assert_true(
+		ServiceScript.next_package_step(redirected, 302, location)
+			== {"action": "follow", "url": "https://release-assets.githubusercontent.com/a"},
+		"a GitHub redirect is followed by hand"
+	)
+	_assert_true(
+		ServiceScript.next_package_step(redirected, 302, PackedStringArray(["Location: https://evil.example/a"]))["action"] == "fail",
+		"a redirect elsewhere stops the download"
+	)
+	_assert_true(ServiceScript.next_package_step(success, 200, PackedStringArray())["action"] == "done", "200 finishes the download")
+	_assert_true(ServiceScript.next_package_step(success, 404, PackedStringArray())["action"] == "fail", "a missing asset fails")
+	_assert_true(
+		ServiceScript.next_package_step(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray())["action"] == "fail",
+		"a failed connection fails"
+	)
+
+
 func _test_coordinator() -> void:
 	var coordinator = CoordinatorScript.new()
 	coordinator.settings_path = _settings_path
@@ -151,9 +214,14 @@ func _test_coordinator() -> void:
 	_assert_true(reloaded.skipped_version == "99.0.0", "skipped version is saved")
 	var config := ConfigFile.new()
 	config.load(_settings_path)
+	var stored := Array(config.get_section_keys("update"))
+	stored.sort()
 	_assert_true(
-		config.get_section_keys("update").size() == 5,
-		"only the five update fields are stored"
+		stored == [
+			"auto_check", "last_check_at", "latest_package_sha256", "latest_package_size",
+			"latest_version", "notified_version", "skipped_version",
+		],
+		"only the update fields, including the zip digest and size, are stored"
 	)
 	coordinator.free()
 	reloaded.free()
