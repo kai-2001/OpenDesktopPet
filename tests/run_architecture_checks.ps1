@@ -192,6 +192,18 @@ Assert-Architecture ($releasePreparation -match [regex]::Escape('open_desktop_pe
 	'The release package must include the native Windows GDExtension.'
 Assert-Architecture ($exportPresets -match 'exclude_filter=.*tmp/\*') `
 	'The public export must exclude local temporary and test artifacts.'
+$appPreset = [regex]::Match($exportPresets, '(?s)\[preset\.0\]\s.*?exclude_filter="([^"]*)"')
+Assert-Architecture ($appPreset.Success -and ($appPreset.Groups[1].Value -split ',' -contains 'extensions/*')) `
+	'The app export must not bundle optional extensions.'
+$extensionPresets = [regex]::Matches($exportPresets, '(?s)name="Extension (\w+)".*?export_files=PackedStringArray\(([^)]*)\)')
+Assert-Architecture ($extensionPresets.Count -gt 0) `
+	'Each optional extension needs an export preset named "Extension <id>".'
+foreach ($extensionPreset in $extensionPresets) {
+	$extensionFolder = 'res://extensions/' + $extensionPreset.Groups[1].Value + '/'
+	$exportedFiles = [regex]::Matches($extensionPreset.Groups[2].Value, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+	Assert-Architecture ($exportedFiles.Count -gt 0 -and -not ($exportedFiles | Where-Object { -not $_.StartsWith($extensionFolder) })) `
+		"The $extensionFolder pack must export only files from its own folder."
+}
 Assert-Architecture ($updateCoordinator -match 'max_redirects = 0') `
 	'Update checks must not follow redirects to other hosts.'
 
