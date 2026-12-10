@@ -55,6 +55,10 @@ characters/custom/pet.json
 
 角色包包含八個基本動作，也能加入受等級與親密度限制的額外動作。完整格式請參考 [`docs/CHARACTER_PACK.md`](docs/CHARACTER_PACK.md) 與 [`examples/character-pack/pet.json`](examples/character-pack/pet.json)。
 
+## 擴充功能
+
+可選的附加功能從詳細面板的「擴充」頁匯入，例如自動登入需要網頁認證的院內網路。原始碼放在 `extensions/`，不會打包進主程式。使用方式與製作格式請參考 [`docs/EXTENSIONS.md`](docs/EXTENSIONS.md)。
+
 ## 授權
 
 程式碼採 MIT License。第三方及私人角色素材不因程式碼授權而取得再散佈權利。

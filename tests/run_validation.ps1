@@ -244,6 +244,15 @@ try {
     }
 
     $ErrorActionPreference = 'Continue'
+    $networkLoginOutput = & $GodotExe --headless --path $projectRoot --script 'res://tests/network_login_extension_test.gd' 2>&1
+    $networkLoginExitCode = $LASTEXITCODE
+    $ErrorActionPreference = $previousErrorActionPreference
+    $networkLoginOutput | Write-Output
+    if ($networkLoginExitCode -ne 0 -or -not ($networkLoginOutput -match 'NETWORK_LOGIN_EXTENSION_TEST_OK')) {
+        throw 'Network login extension validation failed.'
+    }
+
+    $ErrorActionPreference = 'Continue'
     $windowsAutostartOutput = & $GodotExe --headless --path $projectRoot --script 'res://tests/windows_autostart_service_test.gd' 2>&1
     $windowsAutostartExitCode = $LASTEXITCODE
     $ErrorActionPreference = $previousErrorActionPreference

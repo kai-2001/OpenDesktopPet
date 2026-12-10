@@ -1,0 +1,38 @@
+{
+	"id": "network_login",
+	"name": "網路自動登入",
+	"version": "1.0.0",
+	"api_version": 1,
+	"min_app_version": "0.16.0",
+	"entry": "res://extensions/network_login/main.gd",
+	"settings": [
+		{
+			"key": "portal_host",
+			"label": "登入畫面網域",
+			"type": "text",
+			"placeholder": "例如 login.hospital.org.tw"
+		},
+		{
+			"key": "login_url",
+			"label": "登入表單送出網址",
+			"type": "text",
+			"placeholder": "F12「網路」分頁中登入請求的 Request URL"
+		},
+		{
+			"key": "form_fields",
+			"label": "表單欄位",
+			"type": "text",
+			"placeholder": "例如 user={username}&pass={password}&submit=Login"
+		},
+		{
+			"key": "username",
+			"label": "帳號",
+			"type": "text"
+		},
+		{
+			"key": "password",
+			"label": "密碼",
+			"type": "secret"
+		}
+	]
+}
