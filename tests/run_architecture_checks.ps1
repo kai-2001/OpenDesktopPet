@@ -204,6 +204,10 @@ foreach ($extensionPreset in $extensionPresets) {
 	Assert-Architecture ($exportedFiles.Count -gt 0 -and -not ($exportedFiles | Where-Object { -not $_.StartsWith($extensionFolder) })) `
 		"The $extensionFolder pack must export only files from its own folder."
 }
+Assert-Architecture ((Read-Source 'tools/prepare_extension_release.ps1') -match 'check_release_privacy\.ps1') `
+	'Extension packages must be checked for paths from private folders.'
+Assert-Architecture ($releasePreparation -match 'check_release_privacy\.ps1') `
+	'Windows releases must be checked for paths from private folders.'
 Assert-Architecture ($updateCoordinator -match 'max_redirects = 0') `
 	'Update checks must not follow redirects to other hosts.'
 

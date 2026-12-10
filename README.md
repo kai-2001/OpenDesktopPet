@@ -37,6 +37,8 @@ godot --path .
 ## 角色素材
 
 `characters/custom/` 已被 `.gitignore` 排除，不得提交到公開儲存庫或 Release。
+Godot 匯出時會把它掃描到的每個檔案路徑寫進程式，所以被 Git 忽略的資料夾都要放一個空的 `.gdignore`；
+打包腳本會檢查匯出結果，含有這些資料夾的路徑就停止。
 開發環境可從下列設定檔載入私人角色包：
 
 ```text

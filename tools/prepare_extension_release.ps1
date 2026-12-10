@@ -40,6 +40,7 @@ if ($exportExitCode -ne 0 -or -not (Test-Path -LiteralPath $packPath -PathType L
     $exportOutput | Write-Output
     throw "Exporting the $ExtensionId pack failed."
 }
+& (Join-Path $PSScriptRoot 'check_release_privacy.ps1') -Path $packPath
 Copy-Item -LiteralPath $manifestPath -Destination (Join-Path $staging 'extension.json')
 
 $zipPath = Join-Path $OutputDirectory "OpenDesktopPet-extension-$ExtensionId-v$($manifest.version).zip"

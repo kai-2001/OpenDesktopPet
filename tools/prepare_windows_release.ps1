@@ -18,6 +18,7 @@ $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if (-not (Test-Path -LiteralPath $ExecutablePath -PathType Leaf)) {
     throw "Executable not found: $ExecutablePath"
 }
+& (Join-Path $PSScriptRoot 'check_release_privacy.ps1') -Path $ExecutablePath
 
 $extensionFileName = 'open_desktop_pet_windows.windows.template_release.x86_64.dll'
 $extensionPath = Join-Path ([IO.Path]::GetDirectoryName($ExecutablePath)) $extensionFileName
