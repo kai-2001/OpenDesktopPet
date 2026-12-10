@@ -217,6 +217,15 @@ try {
     }
 
     $ErrorActionPreference = 'Continue'
+    $secretFileOutput = & $GodotExe --headless --path $projectRoot --script 'res://tests/secret_file_test.gd' 2>&1
+    $secretFileExitCode = $LASTEXITCODE
+    $ErrorActionPreference = $previousErrorActionPreference
+    $secretFileOutput | Write-Output
+    if ($secretFileExitCode -ne 0 -or -not ($secretFileOutput -match 'SECRET_FILE_TEST_OK')) {
+        throw 'Secret file validation failed.'
+    }
+
+    $ErrorActionPreference = 'Continue'
     $windowsAutostartOutput = & $GodotExe --headless --path $projectRoot --script 'res://tests/windows_autostart_service_test.gd' 2>&1
     $windowsAutostartExitCode = $LASTEXITCODE
     $ErrorActionPreference = $previousErrorActionPreference

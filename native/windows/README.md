@@ -1,6 +1,6 @@
 # Windows 桌寵 GDExtension
 
-這個模組包含兩個 Windows 功能：使用 Win32 API 尋找設定頁所指定的 VS Code
+這個模組包含幾個 Windows 功能，包括：使用 Win32 API 尋找設定頁所指定的 VS Code
 執行檔視窗，並在使用者點擊通知氣泡時把該視窗切到前景；以及監聽系統喚醒事件，
 供 `scripts/display_recovery_controller.gd` 在螢幕保護裝置結束或系統喚醒後重新套用透明視窗設定。執行階段不會啟動
 PowerShell、CMD 或常駐的外部輔助程序，也不會取消桌寵的永遠置頂設定。
@@ -38,6 +38,13 @@ Godot 4.6 在 Windows 處理輸入法送出的文字時，會把 `! " # $ % & ' 
 讓 Godot 從它取得字元。`StatsWindowCoordinator` 在視窗每次顯示時掛上。
 `tests/windows_ime_char_repair_test.gd` 以 `PostMessageW` 模擬輸入法送出文字來驗證。
 Godot 上游修正後即可移除。
+
+## 加密保存密碼
+
+`WindowsSecretStore` 以 Windows DPAPI（`CryptProtectData`）加密資料，只有同一個 Windows
+使用者帳號能解開；另外帶入固定的附加資料，其他同樣使用 DPAPI 的程式不能直接解開。
+GDScript 端透過 `scripts/secret_file.gd` 讀寫加密檔，`tests/secret_file_test.gd` 驗證
+來回解密、檔案中沒有明文、被竄改的檔案會被拒絕。
 
 ## 編譯
 
