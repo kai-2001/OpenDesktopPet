@@ -7,6 +7,7 @@ const InstanceLinkScript = preload("res://scripts/instance_link.gd")
 const PetMenuBuilderScript = preload("res://scripts/pet_menu_builder.gd")
 const UpdateCheckServiceScript = preload("res://scripts/update_check_service.gd")
 const DesktopWindowServiceScript = preload("res://scripts/desktop_window_service.gd")
+const ExtensionHostScript = preload("res://scripts/extension_host.gd")
 const STATUS_ICON = preload("res://assets/branding/birthmark_app_icon.png")
 
 const HANDOFF_TIMEOUT_MS := 15000
@@ -16,6 +17,7 @@ const OLDER_VERSION_NOTICE := (
 )
 
 var pet: Node = null
+var extensions: ExtensionHost
 var _link
 var _window_service = DesktopWindowServiceScript.new()
 var _status_indicator: StatusIndicator
@@ -29,6 +31,7 @@ func _ready() -> void:
 	if not _claim_instance():
 		return
 	_setup_status_indicator()
+	_start_extensions()
 	open_pet()
 
 
@@ -93,6 +96,7 @@ func exit_app() -> void:
 	_exiting = true
 	if is_pet_open():
 		pet.prepare_shutdown()
+	extensions.shutdown()
 	if is_instance_valid(_status_indicator):
 		_status_indicator.queue_free()
 	_status_indicator = null
@@ -124,6 +128,19 @@ func _on_launch_requested(version: String) -> String:
 	else:
 		call_deferred("show_pet")
 	return reply
+
+
+func _start_extensions() -> void:
+	extensions = ExtensionHostScript.new()
+	extensions.name = "Extensions"
+	add_child(extensions)
+	extensions.speech_requested.connect(_on_extension_speech)
+	extensions.start()
+
+
+func _on_extension_speech(text: String) -> void:
+	if is_pet_open():
+		pet.say(text, NOTICE_SECONDS)
 
 
 func _setup_status_indicator() -> void:

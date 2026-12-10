@@ -226,6 +226,15 @@ try {
     }
 
     $ErrorActionPreference = 'Continue'
+    $extensionHostOutput = & $GodotExe --headless --path $projectRoot --script 'res://tests/extension_host_test.gd' 2>&1
+    $extensionHostExitCode = $LASTEXITCODE
+    $ErrorActionPreference = $previousErrorActionPreference
+    $extensionHostOutput | Write-Output
+    if ($extensionHostExitCode -ne 0 -or -not ($extensionHostOutput -match 'EXTENSION_HOST_TEST_OK')) {
+        throw 'Extension host validation failed.'
+    }
+
+    $ErrorActionPreference = 'Continue'
     $windowsAutostartOutput = & $GodotExe --headless --path $projectRoot --script 'res://tests/windows_autostart_service_test.gd' 2>&1
     $windowsAutostartExitCode = $LASTEXITCODE
     $ErrorActionPreference = $previousErrorActionPreference
