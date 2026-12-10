@@ -235,6 +235,15 @@ try {
     }
 
     $ErrorActionPreference = 'Continue'
+    $extensionsTabOutput = & $GodotExe --headless --path $projectRoot --script 'res://tests/extensions_tab_test.gd' 2>&1
+    $extensionsTabExitCode = $LASTEXITCODE
+    $ErrorActionPreference = $previousErrorActionPreference
+    $extensionsTabOutput | Write-Output
+    if ($extensionsTabExitCode -ne 0 -or -not ($extensionsTabOutput -match 'EXTENSIONS_TAB_TEST_OK')) {
+        throw 'Extensions tab validation failed.'
+    }
+
+    $ErrorActionPreference = 'Continue'
     $windowsAutostartOutput = & $GodotExe --headless --path $projectRoot --script 'res://tests/windows_autostart_service_test.gd' 2>&1
     $windowsAutostartExitCode = $LASTEXITCODE
     $ErrorActionPreference = $previousErrorActionPreference

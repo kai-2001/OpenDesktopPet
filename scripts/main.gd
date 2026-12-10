@@ -14,6 +14,7 @@ const StatsWindowCoordinatorScript = preload("res://scripts/stats_window_coordin
 const StatusTabPresenterScript = preload("res://scripts/status_tab_presenter.gd")
 const SettingsTabControllerScript = preload("res://scripts/settings_tab_controller.gd")
 const CharacterTabControllerScript = preload("res://scripts/character_tab_controller.gd")
+const ExtensionsTabControllerScript = preload("res://scripts/extensions_tab_controller.gd")
 const TaskReminderCoordinatorScript = preload("res://scripts/task_reminder_coordinator.gd")
 const TaskReminderPresentationCoordinatorScript = preload(
 	"res://scripts/task_reminder_presentation_coordinator.gd"
@@ -73,6 +74,7 @@ var _tray_menu: PopupMenu
 var _today_reminder_ids: Dictionary = {}
 var _agent_controller: AgentIntegrationController
 var hosted_by_app_shell := false
+var extension_host = null
 var startup_notice := ""
 var _agent_settings_panel
 var agent_controller_script: Script = AgentIntegrationControllerScript
@@ -81,6 +83,7 @@ var _reminders_tab_view
 var _status_tab
 var _settings_tab
 var _character_tab
+var _extensions_tab
 var _agent_notification_active := false
 var _pending_update_notice := ""
 var _active_agent_target_app := AgentIntegrationControllerScript.TARGET_VSCODE
@@ -139,6 +142,8 @@ func _ready() -> void:
 	_character_tab.configure(
 		_character_coordinator, pet, state, Callable(self, "_apply_character_without_restart")
 	)
+	_extensions_tab = ExtensionsTabControllerScript.new()
+	_extensions_tab.configure(extension_host)
 	get_viewport().transparent_bg = true
 	get_viewport().gui_embed_subwindows = false
 	_style_bubble()
@@ -791,12 +796,14 @@ func _build_stats_window() -> void:
 		refs["agent_tab"], refs["agent_refs"], _settings_tab.theme_mode
 	)
 	_character_tab.bind(refs["character_tab"], refs["character_refs"])
+	_extensions_tab.bind(refs["extensions_tab"], refs["extensions_refs"])
 	_select_stats_tab(0)
 
 
 func _on_stats_tab_changed(tab_index: int) -> void:
 	_stats_window_coordinator.refresh_tab_buttons(tab_index)
 	_character_tab.on_tab_changed(tab_index)
+	_extensions_tab.on_tab_changed(tab_index)
 	if tab_index == AGENT_TAB_INDEX and _agent_controller != null:
 		_agent_controller.refresh_enabled_executable_paths_if_invalid()
 
@@ -935,6 +942,7 @@ func _destroy_stats_window() -> void:
 	_status_tab.unbind()
 	_settings_tab.unbind()
 	_character_tab.unbind()
+	_extensions_tab.unbind()
 	_stats_window = null
 	_stats_tabs = null
 	_stats_tab_buttons.clear()

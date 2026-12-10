@@ -2,6 +2,7 @@ class_name ExtensionContext
 extends RefCounted
 
 const SecretFileScript = preload("res://scripts/secret_file.gd")
+const ExtensionManifestScript = preload("res://scripts/extension_manifest.gd")
 
 const SETTINGS_FILE := "settings.json"
 const SECRETS_FOLDER := "secrets"
@@ -49,6 +50,10 @@ func read_secret(key: String) -> String:
 	return value
 
 
+func has_secret(key: String) -> bool:
+	return _is_valid_key(key) and FileAccess.file_exists(_secret_path(key))
+
+
 func write_secret(key: String, value: String) -> bool:
 	if not _is_valid_key(key):
 		last_error = "Invalid secret key: %s" % key
@@ -71,6 +76,4 @@ func _secret_path(key: String) -> String:
 
 
 func _is_valid_key(key: String) -> bool:
-	var pattern := RegEx.new()
-	pattern.compile("^[a-z][a-z0-9_]{0,39}$")
-	return pattern.search(key) != null
+	return ExtensionManifestScript.is_valid_setting_key(key)

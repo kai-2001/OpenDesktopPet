@@ -52,6 +52,7 @@
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/2:Button = visible=true disabled=false pressed=false text=設定
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/3:Button = visible=true disabled=false pressed=false text=Agent
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/4:Button = visible=true disabled=false pressed=false text=角色
+  window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/5:Button = visible=true disabled=false pressed=false text=擴充
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer = name=DetailsTabs visible=true current=0
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer = name=狀態 visible=true
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer/0:MarginContainer = visible=true
@@ -260,10 +261,30 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:HFlowContainer/0:Button = name=CharacterImportButton visible=true disabled=false pressed=false text=匯入角色包
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:HFlowContainer/1:Button = name=CharacterPacksFolderButton visible=true disabled=false pressed=false text=開啟角色資料夾
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/6:Label = visible=true text=切換角色會儲存目前進度，並直接在目前視窗載入。 color=238b9dff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer = name=擴充 visible=false
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer = visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer = visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/0:Label = visible=true text=擴充功能 color=20272bff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:Label = visible=true text=擴充功能是程式碼，權限和桌寵相同；只安裝你信任來源的檔案。 color=68747aff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:ItemList = name=ExtensionList visible=true items=
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer = visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer = visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/0:Label = visible=true text=啟用 color=445057ff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/1:Button = name=ExtensionEnabledToggle visible=true disabled=true pressed=false text=關
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/1:Button = name=ExtensionImportButton visible=true disabled=true pressed=false text=匯入擴充功能
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/2:Button = name=ExtensionRemoveButton visible=true disabled=true pressed=false text=移除
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer = name=ExtensionSettings visible=false
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/0:Label = visible=true text=設定 color=30383cff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/1:VBoxContainer = name=ExtensionSettingsFields visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/2:Button = name=ExtensionSettingsSaveButton visible=true disabled=false pressed=false text=儲存設定
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:Label = name=ExtensionFeedback visible=true text=擴充功能只在從桌寵主程式啟動時提供。 color=238b9dff
   window/1:FileDialog = name=CharacterImportDialog visible=false text=
   window/2:ConfirmationDialog = name=CharacterUpdateDialog visible=false text=
   window/3:ConfirmationDialog = name=CharacterDeleteDialog visible=false text=
   window/4:AcceptDialog = name=MaskEffectFeedbackDialog visible=false text=
+  window/5:FileDialog = name=ExtensionImportDialog visible=false text=
+  window/6:ConfirmationDialog = name=ExtensionInstallDialog visible=false text=
+  window/7:ConfirmationDialog = name=ExtensionRemoveDialog visible=false text=
 ## feed from the status tab
   say 莓果好甜！一下就吃光了！
   state.coins = 17
@@ -325,7 +346,7 @@
 ## switch the details window to the dark theme
   settings.appearance.details_theme = dark
   settings.details_window.height = 480
-  settings.details_window.width = 360
+  settings.details_window.width = 400
   window = visible=true
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer/0:MarginContainer/0:VBoxContainer/0:Label = visible=true text=養成狀態 color=f0f0f0ff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer/0:MarginContainer/0:VBoxContainer/10:Label = visible=true text=下一動作：翻肚撒嬌　需要 Lv.5、親密度 15 color=c8a7ffff
@@ -401,6 +422,11 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:VBoxContainer/2:CenterContainer/0:VBoxContainer/0:HBoxContainer/1:Label = visible=true text=Y color=9da1a6ff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:VBoxContainer/2:CenterContainer/0:VBoxContainer/0:HBoxContainer/2:Label = visible=true text=大小 color=9da1a6ff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/6:Label = visible=true text=切換角色會儲存目前進度，並直接在目前視窗載入。 color=4fc1ffff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/0:Label = visible=true text=擴充功能 color=f0f0f0ff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:Label = visible=true text=擴充功能是程式碼，權限和桌寵相同；只安裝你信任來源的檔案。 color=9da1a6ff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/0:Label = visible=true text=啟用 color=d4d4d4ff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/0:Label = visible=true text=設定 color=f0f0f0ff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:Label = name=ExtensionFeedback visible=true text=擴充功能只在從桌寵主程式啟動時提供。 color=4fc1ffff
 ## turn focus mode off in the rebuilt window
   settings.behavior.focus_mode = false
   state.focus_mode = false
@@ -481,6 +507,11 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:VBoxContainer/2:CenterContainer/0:VBoxContainer/0:HBoxContainer/1:Label = visible=true text=Y color=68747aff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:VBoxContainer/2:CenterContainer/0:VBoxContainer/0:HBoxContainer/2:Label = visible=true text=大小 color=68747aff
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/6:Label = visible=true text=切換角色會儲存目前進度，並直接在目前視窗載入。 color=238b9dff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/0:Label = visible=true text=擴充功能 color=20272bff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:Label = visible=true text=擴充功能是程式碼，權限和桌寵相同；只安裝你信任來源的檔案。 color=68747aff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/0:Label = visible=true text=啟用 color=445057ff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/0:Label = visible=true text=設定 color=30383cff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:Label = name=ExtensionFeedback visible=true text=擴充功能只在從桌寵主程式啟動時提供。 color=238b9dff
 ## select the Agent tab
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer = name=DetailsTabs visible=true current=3
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/2:ScrollContainer = name=設定 visible=false
@@ -653,6 +684,7 @@
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/2:Button removed
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/3:Button removed
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/4:Button removed
+  window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/5:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer/0:MarginContainer removed
@@ -861,10 +893,30 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:HFlowContainer/0:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:HFlowContainer/1:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/6:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/0:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:ItemList removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/0:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/1:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/1:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/2:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/0:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/1:VBoxContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/2:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:Label removed
   window/1:FileDialog removed
   window/2:ConfirmationDialog removed
   window/3:ConfirmationDialog removed
   window/4:AcceptDialog removed
+  window/5:FileDialog removed
+  window/6:ConfirmationDialog removed
+  window/7:ConfirmationDialog removed
 ## reopen details window on the character tab
   window = name=StatsWindow visible=true
   window/0:PanelContainer = visible=true
@@ -876,6 +928,7 @@
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/2:Button = visible=true disabled=false pressed=false text=設定
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/3:Button = visible=true disabled=false pressed=false text=Agent
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/4:Button = visible=true disabled=false pressed=false text=角色
+  window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/5:Button = visible=true disabled=false pressed=false text=擴充
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer = name=DetailsTabs visible=true current=4
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer = name=狀態 visible=false
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer/0:MarginContainer = visible=true
@@ -1084,10 +1137,30 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:HFlowContainer/0:Button = name=CharacterImportButton visible=true disabled=false pressed=false text=匯入角色包
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:HFlowContainer/1:Button = name=CharacterPacksFolderButton visible=true disabled=false pressed=false text=開啟角色資料夾
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/6:Label = visible=true text=切換角色會儲存目前進度，並直接在目前視窗載入。 color=238b9dff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer = name=擴充 visible=false
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer = visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer = visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/0:Label = visible=true text=擴充功能 color=20272bff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:Label = visible=true text=擴充功能是程式碼，權限和桌寵相同；只安裝你信任來源的檔案。 color=68747aff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:ItemList = name=ExtensionList visible=true items=
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer = visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer = visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/0:Label = visible=true text=啟用 color=445057ff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/1:Button = name=ExtensionEnabledToggle visible=true disabled=true pressed=false text=關
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/1:Button = name=ExtensionImportButton visible=true disabled=true pressed=false text=匯入擴充功能
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/2:Button = name=ExtensionRemoveButton visible=true disabled=true pressed=false text=移除
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer = name=ExtensionSettings visible=false
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/0:Label = visible=true text=設定 color=30383cff
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/1:VBoxContainer = name=ExtensionSettingsFields visible=true
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/2:Button = name=ExtensionSettingsSaveButton visible=true disabled=false pressed=false text=儲存設定
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:Label = name=ExtensionFeedback visible=true text=擴充功能只在從桌寵主程式啟動時提供。 color=238b9dff
   window/1:FileDialog = name=CharacterImportDialog visible=false text=
   window/2:ConfirmationDialog = name=CharacterUpdateDialog visible=false text=
   window/3:ConfirmationDialog = name=CharacterDeleteDialog visible=false text=
   window/4:AcceptDialog = name=MaskEffectFeedbackDialog visible=false text=
+  window/5:FileDialog = name=ExtensionImportDialog visible=false text=
+  window/6:ConfirmationDialog = name=ExtensionInstallDialog visible=false text=
+  window/7:ConfirmationDialog = name=ExtensionRemoveDialog visible=false text=
 ## shutdown
   bubble hidden
   window = closed
@@ -1100,6 +1173,7 @@
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/2:Button removed
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/3:Button removed
   window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/4:Button removed
+  window/0:PanelContainer/0:VBoxContainer/0:MarginContainer/0:HBoxContainer/5:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/0:ScrollContainer/0:MarginContainer removed
@@ -1308,7 +1382,27 @@
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:HFlowContainer/0:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:HFlowContainer/1:Button removed
   window/0:PanelContainer/0:VBoxContainer/1:TabContainer/4:ScrollContainer/0:MarginContainer/0:VBoxContainer/6:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/0:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/1:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/2:ItemList removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/0:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/0:HBoxContainer/1:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/1:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/3:HFlowContainer/2:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/0:Label removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/1:VBoxContainer removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/4:VBoxContainer/2:Button removed
+  window/0:PanelContainer/0:VBoxContainer/1:TabContainer/5:ScrollContainer/0:MarginContainer/0:VBoxContainer/5:Label removed
   window/1:FileDialog removed
   window/2:ConfirmationDialog removed
   window/3:ConfirmationDialog removed
   window/4:AcceptDialog removed
+  window/5:FileDialog removed
+  window/6:ConfirmationDialog removed
+  window/7:ConfirmationDialog removed

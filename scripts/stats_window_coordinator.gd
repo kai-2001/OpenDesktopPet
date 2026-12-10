@@ -6,9 +6,10 @@ const RemindersTabViewScript = preload("res://scripts/reminders_tab_view.gd")
 const SettingsTabViewScript = preload("res://scripts/settings_tab_view.gd")
 const AgentTabViewScript = preload("res://scripts/agent_tab_view.gd")
 const CharacterTabViewScript = preload("res://scripts/character_tab_view.gd")
+const ExtensionsTabViewScript = preload("res://scripts/extensions_tab_view.gd")
 const PetVisualScaleScript = preload("res://scripts/pet_visual_scale.gd")
 const DEFAULT_WINDOW_SIZE := Vector2i(640, 620)
-const MIN_WINDOW_SIZE := Vector2i(360, 480)
+const MIN_WINDOW_SIZE := Vector2i(400, 480)
 
 signal window_input(event: InputEvent)
 signal close_requested
@@ -30,6 +31,7 @@ var reminders_tab
 var settings_tab
 var agent_tab
 var character_tab
+var extensions_tab
 var window: Window
 var tab_buttons: Array[Button] = []
 var _ime_char_repair
@@ -76,7 +78,7 @@ func build(owner: Node) -> Dictionary:
 	navigation.add_theme_constant_override("separation", 8)
 	navigation_margin.add_child(navigation)
 	tab_buttons = []
-	var tab_names: Array[String] = ["狀態", "待辦", "設定", "Agent", "角色"]
+	var tab_names: Array[String] = ["狀態", "待辦", "設定", "Agent", "角色", "擴充"]
 	for tab_index: int in tab_names.size():
 		var navigation_button := Button.new()
 		navigation_button.text = tab_names[tab_index]
@@ -120,6 +122,9 @@ func build(owner: Node) -> Dictionary:
 	character_tab = CharacterTabViewScript.new()
 	character_tab.theme_mode = theme_mode
 	var character_refs: Dictionary = character_tab.build(tabs, window)
+	extensions_tab = ExtensionsTabViewScript.new()
+	extensions_tab.theme_mode = theme_mode
+	var extensions_refs: Dictionary = extensions_tab.build(tabs, window)
 	tabs.tab_changed.connect(func(index: int) -> void: tab_changed.emit(index))
 	return {
 		"window": window,
@@ -130,11 +135,13 @@ func build(owner: Node) -> Dictionary:
 		"settings_tab": settings_tab,
 		"agent_tab": agent_tab,
 		"character_tab": character_tab,
+		"extensions_tab": extensions_tab,
 		"status_refs": status_refs,
 		"reminder_refs": reminder_refs,
 		"settings_refs": settings_refs,
 		"agent_refs": agent_refs,
 		"character_refs": character_refs,
+		"extensions_refs": extensions_refs,
 	}
 
 
@@ -206,6 +213,7 @@ func destroy() -> void:
 	settings_tab = null
 	agent_tab = null
 	character_tab = null
+	extensions_tab = null
 
 
 func _details_color(light: String, dark: String) -> Color:

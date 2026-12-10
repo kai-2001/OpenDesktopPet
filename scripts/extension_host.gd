@@ -42,6 +42,7 @@ func list_extensions() -> Array[Dictionary]:
 			"name": String(manifest.get("name", extension_id)),
 			"version": String(manifest.get("version", "")),
 			"enabled": is_enabled(extension_id),
+			"settings": ExtensionManifestScript.settings_of(manifest),
 			"status": status_of(extension_id),
 			"error": String(entry.error) if not String(entry.error).is_empty()
 				else String(_failures.get(extension_id, "")),
@@ -100,6 +101,24 @@ func uninstall(extension_id: String) -> bool:
 	return installer.uninstall(extension_id)
 
 
+func save_settings(extension_id: String, values: Dictionary) -> Dictionary:
+	var context = context_for(extension_id)
+	for field: Dictionary in _settings_fields(extension_id):
+		var key := String(field.key)
+		if not values.has(key):
+			continue
+		var value := String(values[key])
+		var saved: bool = context.set_setting(key, value) \
+				if String(field.type) == ExtensionManifestScript.SETTING_TEXT \
+				else value.is_empty() or context.write_secret(key, value)
+		if not saved:
+			return {"ok": false, "error": "無法儲存「%s」。" % String(field.label)}
+	var instance: Node = _running.get(extension_id)
+	if is_instance_valid(instance) and instance.has_method("settings_changed"):
+		instance.call("settings_changed")
+	return {"ok": true}
+
+
 func context_for(extension_id: String):
 	if not _contexts.has(extension_id):
 		_contexts[extension_id] = ExtensionContextScript.new(
@@ -108,6 +127,13 @@ func context_for(extension_id: String):
 			func(text: String) -> void: speech_requested.emit(text)
 		)
 	return _contexts[extension_id]
+
+
+func _settings_fields(extension_id: String) -> Array:
+	for entry: Dictionary in installer.list_installed():
+		if String(entry.id) == extension_id:
+			return ExtensionManifestScript.settings_of(entry.manifest)
+	return []
 
 
 func _activate(entry: Dictionary) -> void:

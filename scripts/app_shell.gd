@@ -70,6 +70,7 @@ func open_pet(notice := "") -> void:
 	_window_service.reveal_window()
 	var instance: Node = PetScene.instantiate()
 	instance.hosted_by_app_shell = true
+	instance.extension_host = extensions
 	instance.startup_notice = notice
 	instance.close_requested.connect(close_pet)
 	instance.exit_requested.connect(exit_app)

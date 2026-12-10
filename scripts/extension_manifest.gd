@@ -8,12 +8,25 @@ const PACK_NAME := "extension.pck"
 const API_VERSION := 1
 const MAX_BYTES := 64 * 1024
 const ENTRY_ROOT := "res://extensions"
+const SETTING_TEXT := "text"
+const SETTING_SECRET := "secret"
+const MAX_SETTINGS := 20
 
 
 static func is_valid_id(value: String) -> bool:
 	var pattern := RegEx.new()
 	pattern.compile("^[a-z][a-z0-9_]{1,39}$")
 	return pattern.search(value) != null
+
+
+static func is_valid_setting_key(value: String) -> bool:
+	var pattern := RegEx.new()
+	pattern.compile("^[a-z][a-z0-9_]{0,39}$")
+	return pattern.search(value) != null
+
+
+static func settings_of(manifest: Dictionary) -> Array:
+	return manifest.get("settings", [])
 
 
 static func entry_folder(extension_id: String) -> String:
@@ -48,7 +61,28 @@ static func validate(manifest: Dictionary, app_version: String) -> Dictionary:
 	if not entry.begins_with(entry_folder(extension_id)) or entry.contains("..") \
 			or entry.get_extension() != "gd":
 		return _failure("擴充功能的進入點必須是 %s 底下的 .gd 檔。" % entry_folder(extension_id))
+	var settings_error := _settings_error(manifest.get("settings", []))
+	if not settings_error.is_empty():
+		return _failure(settings_error)
 	return {"ok": true, "manifest": manifest}
+
+
+static func _settings_error(settings: Variant) -> String:
+	if settings is not Array or settings.size() > MAX_SETTINGS:
+		return "擴充功能的設定欄位必須是最多 %d 項的清單。" % MAX_SETTINGS
+	var keys := {}
+	for field: Variant in settings:
+		if field is not Dictionary:
+			return "擴充功能的設定欄位格式不正確。"
+		var key := String(field.get("key", ""))
+		if not is_valid_setting_key(key) or keys.has(key):
+			return "擴充功能的設定欄位名稱不正確或重複：%s" % key
+		keys[key] = true
+		if String(field.get("label", "")).strip_edges().is_empty():
+			return "擴充功能的設定欄位 %s 缺少顯示名稱。" % key
+		if String(field.get("type", "")) not in [SETTING_TEXT, SETTING_SECRET]:
+			return "擴充功能的設定欄位 %s 類型只能是 text 或 secret。" % key
+	return ""
 
 
 static func _failure(message: String) -> Dictionary:

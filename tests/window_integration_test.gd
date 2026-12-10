@@ -680,7 +680,7 @@ func _init() -> void:
 	main._bring_stats_window_forward()
 	await process_frame
 	_assert_true(main._stats_window.visible, "an existing details window can be brought forward")
-	var remembered_stats_size := Vector2i(380, 520)
+	var remembered_stats_size := Vector2i(420, 520)
 	main._stats_window.size = remembered_stats_size
 	await process_frame
 	var first_stats_window_id: int = main._stats_window.get_instance_id()
