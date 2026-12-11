@@ -56,7 +56,7 @@ func _run_test() -> void:
 	var character_list := _main.find_child("CharacterList", true, false) as ItemList
 	_assert_true(stats_window != null, "details window exists")
 	_assert_true(tabs != null, "details tabs exist")
-	_assert_true(tabs.get_tab_count() == 5, "details window has five tabs")
+	_assert_true(tabs.get_tab_count() == 6, "details window has six tabs")
 	_assert_true(_main._stats_tab_buttons[3].text == "Agent", "Agent tab uses the short label")
 	_assert_true(character_list != null, "character list exists")
 
