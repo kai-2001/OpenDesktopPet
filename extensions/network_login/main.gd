@@ -9,6 +9,7 @@ const FAILURES_BEFORE_NOTICE := 3
 const REQUEST_TIMEOUT_SECONDS := 10.0
 const MAX_RESPONSE_BYTES := 256 * 1024
 const MAX_LOG_BYTES := 256 * 1024
+const MAX_PAGE_REDIRECTS := 3
 
 var probe_url := PortalRulesScript.PROBE_URL
 var first_probe_delay := 5.0
@@ -20,10 +21,14 @@ var log_path := OS.get_environment("TEMP").path_join("OpenDesktopPet-network-log
 var _context
 var _timer: Timer
 var _probe: HTTPRequest
+var _page: HTTPRequest
 var _login: HTTPRequest
 var _failures := 0
 var _verifying := false
 var _warned_incomplete := false
+var _page_url := ""
+var _page_redirects := 0
+var _cookies := {}
 
 
 func activate(context) -> void:
@@ -33,6 +38,7 @@ func activate(context) -> void:
 	_timer.timeout.connect(_probe_now)
 	add_child(_timer)
 	_probe = _new_request(_on_probe_completed)
+	_page = _new_request(_on_page_completed)
 	_login = _new_request(_on_login_completed)
 	_log("started")
 	_schedule(first_probe_delay)
@@ -41,6 +47,7 @@ func activate(context) -> void:
 func deactivate() -> void:
 	_timer.stop()
 	_probe.cancel_request()
+	_page.cancel_request()
 	_login.cancel_request()
 	_log("stopped")
 
@@ -77,8 +84,9 @@ func _probe_now() -> void:
 func _on_probe_completed(
 	result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray
 ) -> void:
+	var text := body.get_string_from_utf8()
 	var verdict: String = PortalRulesScript.classify_probe(
-		result, response_code, headers, body.get_string_from_utf8(), _setting("portal_host")
+		result, response_code, headers, text, _setting("portal_host")
 	)
 	var was_verifying := _verifying
 	_verifying = false
@@ -93,20 +101,13 @@ func _on_probe_completed(
 			if was_verifying:
 				_record_failure()
 			else:
-				_log_in()
+				_log_in(PortalRulesScript.portal_page_url(headers, text, _setting("portal_host")))
 		_:
 			_schedule(probe_interval)
 
 
-func _log_in() -> void:
-	var settings := {
-		"portal_host": _setting("portal_host"),
-		"login_url": _setting("login_url"),
-		"form_fields": _setting("form_fields"),
-		"username": _setting("username"),
-		"password": _context.read_secret("password"),
-	}
-	var problem: String = PortalRulesScript.settings_problem(settings)
+func _log_in(portal_page_url: String) -> void:
+	var problem: String = PortalRulesScript.settings_problem(_login_settings())
 	if not problem.is_empty():
 		_log("not logging in: " + problem)
 		if not _warned_incomplete:
@@ -114,18 +115,72 @@ func _log_in() -> void:
 			_context.say(INCOMPLETE_MESSAGE % problem)
 		_schedule(probe_interval)
 		return
+	_cookies = {}
+	_page_redirects = 0
+	_open_page(portal_page_url)
+
+
+func _open_page(url: String) -> void:
+	_page_url = url
+	_log("opening the login page")
+	if _page.request(url) != OK:
+		_record_failure()
+
+
+func _on_page_completed(
+	result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray
+) -> void:
+	_cookies.merge(PortalRulesScript.cookies_from(headers), true)
+	var portal_host := _setting("portal_host")
+	var next_page: String = PortalRulesScript.redirect_location(headers, _page_url)
+	if not next_page.is_empty() and _page_redirects < MAX_PAGE_REDIRECTS:
+		if not PortalRulesScript.url_is_on_host(next_page, portal_host):
+			_log("the login page redirected away from the portal host")
+			_record_failure()
+			return
+		_page_redirects += 1
+		_open_page(next_page)
+		return
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		_log("the login page did not open (result=%d code=%d)" % [result, response_code])
+		_record_failure()
+		return
+	var action: String = PortalRulesScript.form_action_url(body.get_string_from_utf8(), _page_url)
+	if action.is_empty():
+		_log("the login page has no form")
+		_record_failure()
+		return
+	if not PortalRulesScript.url_is_on_host(action, portal_host):
+		_log("the login form posts away from the portal host")
+		_record_failure()
+		return
+	_send_form(action)
+
+
+func _send_form(action: String) -> void:
+	var settings := _login_settings()
 	var body: String = PortalRulesScript.form_body(
 		String(settings.form_fields), String(settings.username), String(settings.password)
 	)
-	_log("logging in at " + String(settings.login_url))
-	var started := _login.request(
-		String(settings.login_url),
-		PackedStringArray(["Content-Type: application/x-www-form-urlencoded"]),
-		HTTPClient.METHOD_POST,
-		body
-	)
-	if started != OK:
+	var headers := PackedStringArray([
+		"Content-Type: application/x-www-form-urlencoded",
+		"Origin: " + PortalRulesScript.origin_of(_page_url),
+		"Referer: " + _page_url,
+	])
+	if not _cookies.is_empty():
+		headers.append("Cookie: " + PortalRulesScript.cookie_header(_cookies))
+	_log("sending the login form")
+	if _login.request(action, headers, HTTPClient.METHOD_POST, body) != OK:
 		_record_failure()
+
+
+func _login_settings() -> Dictionary:
+	return {
+		"portal_host": _setting("portal_host"),
+		"form_fields": _setting("form_fields"),
+		"username": _setting("username"),
+		"password": _context.read_secret("password"),
+	}
 
 
 func _on_login_completed(

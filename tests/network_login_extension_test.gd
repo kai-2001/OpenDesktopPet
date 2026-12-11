@@ -42,10 +42,12 @@ func _run() -> void:
 	_check_probe_classification()
 	_check_settings_problems()
 	_check_form_body()
+	_check_login_page_reading()
 	_check_backoff()
 	await _check_logs_in_when_the_portal_redirects()
 	await _check_wrong_password_backs_off_and_tells_once()
 	await _check_other_portal_gets_no_credentials()
+	await _check_login_page_off_host_gets_no_credentials()
 	await _check_incomplete_settings_send_nothing()
 	await _check_deactivate_stops_probing()
 	_check_log_has_no_password()
@@ -62,7 +64,7 @@ func _check_manifest() -> void:
 	var keys: Array[String] = []
 	for field: Dictionary in ExtensionManifestScript.settings_of(result.get("manifest", {})):
 		keys.append(String(field.key))
-	_assert_equal(keys, ["portal_host", "login_url", "form_fields", "username", "password"] as Array[String], "the manifest declares the settings the extension reads")
+	_assert_equal(keys, ["portal_host", "form_fields", "username", "password"] as Array[String], "the manifest declares the settings the extension reads")
 
 
 func _check_host_matching() -> void:
@@ -104,12 +106,11 @@ func _check_probe_classification() -> void:
 
 
 func _check_settings_problems() -> void:
-	var good := _settings("login.hospital.test", "http://login.hospital.test/auth")
+	var good := _settings("login.hospital.test")
 	good.password = PASSWORD
 	_assert_equal(PortalRulesScript.settings_problem(good), "", "complete settings have no problem")
 	var bad := {
 		"portal_host": "https://login.hospital.test/",
-		"login_url": "http://elsewhere.test/auth",
 		"form_fields": "user={username}",
 		"password": "",
 	}
@@ -132,6 +133,31 @@ func _check_form_body() -> void:
 	)
 
 
+func _check_login_page_reading() -> void:
+	var page := "https://fw.hospital.test:6082/php/uid.php?vsys=1&rule=24&url=x"
+	var cases := {
+		"<form name='a' method='post' action=\"/php/uid.php?vsys=1&amp;rule=24&amp;token=AB%3D&amp;url=x\">":
+			"https://fw.hospital.test:6082/php/uid.php?vsys=1&rule=24&token=AB%3D&url=x",
+		"<FORM METHOD=POST ACTION=login.php>": "https://fw.hospital.test:6082/php/login.php",
+		"<form action='https://fw.hospital.test:6082/a'>": "https://fw.hospital.test:6082/a",
+		"<form method='post'>": page,
+		"<p>no form</p>": "",
+	}
+	for html: String in cases:
+		_assert_equal(PortalRulesScript.form_action_url(html, page), cases[html], "form action of " + html)
+	_assert_equal(PortalRulesScript.resolve_url(page, "//other.test/x"), "https://other.test/x", "a scheme-relative action keeps the scheme")
+	var cookies := PortalRulesScript.cookies_from(PackedStringArray([
+		"Set-Cookie: SESSID=abc=; path=/; HttpOnly", "Content-Type: text/html", "set-cookie: lang=zh",
+	]))
+	_assert_equal(PortalRulesScript.cookie_header(cookies), "SESSID=abc=; lang=zh", "cookies are sent back as name=value pairs")
+	_assert_equal(PortalRulesScript.origin_of(page), "https://fw.hospital.test:6082", "the origin is scheme and host")
+	_assert_equal(
+		PortalRulesScript.portal_page_url(PackedStringArray(), "<script>location='https://fw.hospital.test:6082/p?a=1&amp;b=2'</script>", "fw.hospital.test:6082"),
+		"https://fw.hospital.test:6082/p?a=1&b=2",
+		"a portal page named in the probe body is found"
+	)
+
+
 func _check_backoff() -> void:
 	var waits: Array[float] = []
 	for failures: int in [1, 2, 3, 10]:
@@ -141,11 +167,15 @@ func _check_backoff() -> void:
 
 func _check_logs_in_when_the_portal_redirects() -> void:
 	var portal := _start_portal()
-	var run := _start_extension(portal, _settings(portal.portal_host, portal.login_url()))
+	var run := _start_extension(portal, _settings(portal.portal_host))
 	await _wait_until(func() -> bool: return not run.context.speech.is_empty(), 5.0)
+	_assert_equal(portal.page_count, 1, "the login page is opened first")
 	_assert_equal(portal.login_requests.size(), 1, "one login is sent")
 	if portal.login_requests.size() == 1:
 		var login: Dictionary = portal.login_requests[0]
+		_assert_true(String(login.path).contains("token=" + portal.issued_token() + "&"), "the login uses the page's fresh token")
+		_assert_true(String(login.headers.get("cookie", "")).contains("SESSID="), "the login carries the page's session cookie")
+		_assert_equal(login.headers.get("origin"), "http://" + portal.portal_host, "the login names the portal as its origin")
 		_assert_equal(login.body, portal.accepted_body, "the login sends the filled-in form")
 		_assert_equal(login.headers.get("content-type"), "application/x-www-form-urlencoded", "the login is a form post")
 	_assert_equal(run.context.speech, [NetworkLoginScript.SUCCESS_MESSAGE] as Array[String], "the pet says the network is back")
@@ -155,7 +185,7 @@ func _check_logs_in_when_the_portal_redirects() -> void:
 func _check_wrong_password_backs_off_and_tells_once() -> void:
 	var portal := _start_portal()
 	portal.accepted_body = "never"
-	var run := _start_extension(portal, _settings(portal.portal_host, portal.login_url()))
+	var run := _start_extension(portal, _settings(portal.portal_host))
 	await _wait_until(func() -> bool: return portal.login_requests.size() >= 4, 8.0)
 	_assert_true(portal.login_requests.size() >= 4, "logging in is retried")
 	_assert_equal(run.context.speech, [NetworkLoginScript.FAILURE_MESSAGE] as Array[String], "the pet reports the failure once")
@@ -165,18 +195,36 @@ func _check_wrong_password_backs_off_and_tells_once() -> void:
 
 func _check_other_portal_gets_no_credentials() -> void:
 	var portal := _start_portal()
-	portal.redirect_location = "http://cafe-wifi.test/login"
-	var run := _start_extension(portal, _settings(portal.portal_host, portal.login_url()))
+	portal.redirect_location = portal.other_host_url("/php/uid.php?vsys=1&rule=24&url=x")
+	var run := _start_extension(portal, _settings(portal.portal_host))
 	await _wait_until(func() -> bool: return portal.probe_count >= 3, 5.0)
 	_assert_true(portal.probe_count >= 3, "the network keeps being checked")
+	_assert_equal(portal.page_count, 0, "another portal's login page is not even opened")
 	_assert_equal(portal.login_requests.size(), 0, "credentials are not sent to another portal")
 	_assert_equal(run.context.speech.size(), 0, "another portal is not announced")
 	await _stop(run, portal)
 
 
+func _check_login_page_off_host_gets_no_credentials() -> void:
+	var portal := _start_portal()
+	portal.form_action = portal.other_host_url("/php/uid.php?vsys=1&rule=24&token=x&url=x")
+	var run := _start_extension(portal, _settings(portal.portal_host))
+	await _wait_until(func() -> bool: return portal.page_count >= 2, 5.0)
+	_assert_equal(portal.login_requests.size(), 0, "a form posting to another host gets no credentials")
+	await _stop(run, portal)
+	portal = _start_portal()
+	portal.page_redirect = portal.other_host_url("/php/uid.php?vsys=1&rule=24&url=x")
+	run = _start_extension(portal, _settings(portal.portal_host))
+	await _wait_until(func() -> bool: return portal.page_count >= 2, 5.0)
+	_assert_true(portal.page_count >= 2, "a login page that leaves the portal is tried again later")
+	_assert_equal(portal.login_requests.size(), 0, "a login page redirecting elsewhere gets no credentials")
+	_assert_equal(portal.other_host_requests, 0, "a login page redirect to another host is not followed")
+	await _stop(run, portal)
+
+
 func _check_incomplete_settings_send_nothing() -> void:
 	var portal := _start_portal()
-	var settings := _settings(portal.portal_host, portal.login_url())
+	var settings := _settings(portal.portal_host)
 	var run := _start_extension(portal, settings, "")
 	await _wait_until(func() -> bool: return portal.probe_count >= 3, 5.0)
 	_assert_equal(portal.login_requests.size(), 0, "nothing is sent without a password")
@@ -193,7 +241,7 @@ func _check_incomplete_settings_send_nothing() -> void:
 func _check_deactivate_stops_probing() -> void:
 	var portal := _start_portal()
 	portal.logged_in = true
-	var run := _start_extension(portal, _settings(portal.portal_host, portal.login_url()))
+	var run := _start_extension(portal, _settings(portal.portal_host))
 	await _wait_until(func() -> bool: return portal.probe_count >= 2, 5.0)
 	run.extension.deactivate()
 	var probes := portal.probe_count
@@ -204,7 +252,7 @@ func _check_deactivate_stops_probing() -> void:
 
 func _check_log_has_no_password() -> void:
 	var log_text := FileAccess.get_file_as_string(LOG_PATH)
-	_assert_true(log_text.contains("logging in"), "the log records what happened")
+	_assert_true(log_text.contains("sending the login form"), "the log records what happened")
 	_assert_true(not log_text.contains(PASSWORD) and not log_text.contains(PASSWORD.uri_encode()), "the log never holds the password")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(LOG_PATH))
 
@@ -214,7 +262,7 @@ func _start_portal() -> FakeCaptivePortalScript:
 	root.add_child(portal)
 	_assert_true(portal.start(), "the fake portal listens")
 	portal.accepted_body = PortalRulesScript.form_body(
-		"user={username}&pass={password}&submit=Login", USERNAME, PASSWORD
+		"inputStr=&escapeUser={username}&preauthid=&user={username}&passwd={password}&ok=Login", USERNAME, PASSWORD
 	)
 	return portal
 
@@ -242,11 +290,10 @@ func _stop(run: Dictionary, portal: FakeCaptivePortalScript) -> void:
 	await process_frame
 
 
-func _settings(portal_host: String, login_url: String) -> Dictionary:
+func _settings(portal_host: String) -> Dictionary:
 	return {
 		"portal_host": portal_host,
-		"login_url": login_url,
-		"form_fields": "user={username}&pass={password}&submit=Login",
+		"form_fields": "inputStr=&escapeUser={username}&preauthid=&user={username}&passwd={password}&ok=Login",
 		"username": USERNAME,
 	}
 

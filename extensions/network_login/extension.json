@@ -10,19 +10,13 @@
 			"key": "portal_host",
 			"label": "登入畫面網域",
 			"type": "text",
-			"placeholder": "例如 login.hospital.org.tw"
-		},
-		{
-			"key": "login_url",
-			"label": "登入表單送出網址",
-			"type": "text",
-			"placeholder": "F12「網路」分頁中登入請求的 Request URL"
+			"placeholder": "登入畫面網址的網域，有連接埠一起填，例如 login.example.org:6082"
 		},
 		{
 			"key": "form_fields",
 			"label": "表單欄位",
 			"type": "text",
-			"placeholder": "例如 user={username}&pass={password}&submit=Login"
+			"placeholder": "F12 Form Data 的內容，帳密換成 {username}、{password}"
 		},
 		{
 			"key": "username",
