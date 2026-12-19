@@ -126,10 +126,6 @@ func _detect_executable_path(target: String) -> String:
 	return ""
 
 
-func _has_live_runtime_owner() -> bool:
-	return false
-
-
 func _user_profile_path() -> String:
 	return home_root.path_join("profile")
 

@@ -1285,9 +1285,6 @@ func _start_receiver() -> bool:
 		return false
 	if is_running() and _receiver.get_port() == port:
 		return true
-	if _may_change_user_agent_setup() and _has_live_runtime_owner():
-		push_warning("另一個 Open Desktop Pet 實例正在管理 Agent 通知。")
-		return false
 	_stop_receiver()
 	_receiver = LocalAgentNotificationReceiverScript.new()
 	_receiver.notification_received.connect(_handle_notification)
@@ -1296,20 +1293,6 @@ func _start_receiver() -> bool:
 		_receiver = null
 		return false
 	return true
-
-
-func _has_live_runtime_owner() -> bool:
-	var runtime := _read_runtime_state()
-	if runtime.is_empty() or String(runtime.get("instance_id", "")) == _runtime_instance_id:
-		return false
-	var runtime_pid := int(runtime.get("pid", 0))
-	if runtime_pid <= 0 or OS.get_name() != "Windows":
-		return false
-	var output: Array = []
-	var command := "if (Get-Process -Id %d -ErrorAction SilentlyContinue) { exit 0 }; exit 1" % runtime_pid
-	return OS.execute(
-		"powershell.exe", PackedStringArray(["-NoProfile", "-Command", command]), output, true, false
-	) == 0
 
 
 func _write_runtime_state() -> bool:

@@ -336,6 +336,12 @@ try {
     if ($imeCharRepairExitCode -ne 0 -or -not ($imeCharRepairOutput -match 'WINDOWS_IME_CHAR_REPAIR_TEST_OK')) {
         throw 'Windows IME character repair validation failed.'
     }
+    $agentRuntimeOwnerOutput = & $GodotExe --path $projectRoot --script 'res://tests/agent_runtime_owner_test.gd' 2>&1
+    $agentRuntimeOwnerExitCode = $LASTEXITCODE
+    $agentRuntimeOwnerOutput | Write-Output
+    if ($agentRuntimeOwnerExitCode -ne 0 -or -not ($agentRuntimeOwnerOutput -match 'AGENT_RUNTIME_OWNER_TEST_OK')) {
+        throw 'Agent runtime owner validation failed.'
+    }
     $taskReminderBadgeVisualOutput = & $GodotExe --path $projectRoot --script 'res://tests/task_reminder_badge_visual_test.gd' 2>&1
     $taskReminderBadgeVisualExitCode = $LASTEXITCODE
     $taskReminderBadgeVisualOutput | Write-Output
